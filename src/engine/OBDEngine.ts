@@ -70,6 +70,13 @@ export class OBDEngine {
   connectState: ConnectState = ConnectState.NotConnected;
   logText = '';
 
+  /**
+   * Debug-Schalter: Wenn aktiv, werden ALLE gesendeten (TX) und empfangene
+   * (RX) Frames zusätzlich in den Log-Tab geschrieben – für Diagnosezwecke.
+   * Standardmäßig AUS (nur Init-/Zustands-/Fehler-Zeilen werden geloggt).
+   */
+  debugLogging = false;
+
   /** Aktiver Daten-Tab (0=Car, 1=Battery, 2=Charger). */
   currentTab = 0;
 
@@ -162,6 +169,49 @@ export class OBDEngine {
   clearLog(): void {
     this.logText = '';
     this.notify();
+  }
+
+  /** Debug-Logging dauerhaft ein-/ausschalten (persistiert in App-Daten). */
+  async setDebugLogging(enabled: boolean): Promise<void> {
+    this.debugLogging = enabled;
+    await this.persistDebugLogging();
+    this.notify();
+  }
+
+  private async loadDebugLogging(): Promise<void> {
+    try {
+      const fs = await import('expo-file-system/legacy');
+      if (!fs.documentDirectory) return;
+      const path = fs.documentDirectory + 'bimmerlive-debug-logging.json';
+      const info = await fs.getInfoAsync(path);
+      if (info.exists) {
+        const raw = await fs.readAsStringAsync(path);
+        try {
+          const parsed = JSON.parse(raw) as { enabled?: boolean };
+          if (typeof parsed.enabled === 'boolean') {
+            this.debugLogging = parsed.enabled;
+          }
+        } catch {
+          // beschädigte Datei ignorieren
+        }
+      }
+    } catch {
+      // Persistenz ist optional – bei Fehler bleibt der Standardwert
+    }
+  }
+
+  private async persistDebugLogging(): Promise<void> {
+    try {
+      const fs = await import('expo-file-system/legacy');
+      if (!fs.documentDirectory) return;
+      const path = fs.documentDirectory + 'bimmerlive-debug-logging.json';
+      await fs.writeAsStringAsync(
+        path,
+        JSON.stringify({ enabled: this.debugLogging })
+      );
+    } catch {
+      // Schreibfehler ignorieren
+    }
   }
 
   // ── Basis-Sequenzen (AT-Befehle / OBD-Requests) ───────────────────────
@@ -361,6 +411,7 @@ export class OBDEngine {
     this.store = store;
     this.bluetooth = bluetooth;
     signalHistoryStore.attachSignalStore(store);
+    void this.loadDebugLogging();
 
     bluetooth.onConnectionChanged = (stateCode) => {
       this.handleConnectionChange(stateCode);
@@ -1003,6 +1054,10 @@ export class OBDEngine {
       this.timeoutHandle = null;
     }
 
+    if (this.debugLogging) {
+      this.addLog('RX ' + line);
+    }
+
     if (this.phase === 'init') {
       if (!line.includes('OK')) {
         this.addLog(line);
@@ -1180,6 +1235,9 @@ export class OBDEngine {
 
   private send(command: string): void {
     this.obdSend = command;
+    if (this.debugLogging) {
+      this.addLog('TX ' + command);
+    }
     void this.bluetooth.send(command);
     this.scheduleTimeout();
   }

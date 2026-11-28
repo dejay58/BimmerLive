@@ -27,6 +27,7 @@ import {
   BluetoothConstants,
   bluetoothManager,
   ConnectState,
+  ftpLogUploader,
   obdEngine,
   otaUpdateManager,
   signalHistoryStore,
@@ -240,6 +241,13 @@ function DashboardShell() {
     void signalHistoryStore.start();
     void telemetryLogger.start();
 
+    // FTP-Log-Upload: Log-Quelle binden und periodischen Upload starten
+    ftpLogUploader.bind(
+      () => obdEngine.logText,
+      () => telemetryLogger.getSnapshot().sessionId
+    );
+    ftpLogUploader.start();
+
     const startupTimer = setTimeout(() => {
       void otaUpdateManager.autoCheck();
     }, 1500);
@@ -250,9 +258,11 @@ function DashboardShell() {
         Keyboard.dismiss();
         void signalHistoryStore.persistNow();
         void telemetryLogger.flush('app_background');
+        void ftpLogUploader.flush('app_background');
       } else {
         void otaUpdateManager.autoCheck();
         void telemetryLogger.flush('app_foreground');
+        void ftpLogUploader.flush('app_foreground');
       }
     });
 
@@ -261,6 +271,7 @@ function DashboardShell() {
       sub.remove();
       signalHistoryStore.stopTimers();
       telemetryLogger.stopTimer();
+      ftpLogUploader.stopTimer();
     };
   }, []);
 

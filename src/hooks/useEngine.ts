@@ -8,6 +8,7 @@ import {
 } from '../engine/BluetoothManager';
 import { ConnectState, obdEngine, signalStore } from '../engine/OBDEngine';
 import { otaUpdateManager, OtaSnapshot } from '../engine/OtaUpdateManager';
+import { ftpLogUploader, FtpUploaderSnapshot } from '../engine/FtpLogUploader';
 import { signalHistoryStore } from '../engine/SignalHistoryStore';
 import { telemetryLogger, TelemetrySnapshot } from '../engine/TelemetryLogger';
 import {
@@ -64,6 +65,24 @@ export function useLogText(): string {
     (cb) => obdEngine.subscribe(cb),
     () => obdEngine.logText,
     () => obdEngine.logText
+  );
+}
+
+/** Liefert den Debug-Logging-Status der Engine reaktiv. */
+export function useDebugLogging(): boolean {
+  return useSyncExternalStore(
+    (cb) => obdEngine.subscribe(cb),
+    () => obdEngine.debugLogging,
+    () => obdEngine.debugLogging
+  );
+}
+
+/** Liefert den FTP-Uploader-Snapshot reaktiv. */
+export function useFtpUploader(): FtpUploaderSnapshot {
+  return useSyncExternalStore(
+    (cb) => ftpLogUploader.subscribe(cb),
+    () => ftpLogUploader.getSnapshot(),
+    () => ftpLogUploader.getSnapshot()
   );
 }
 

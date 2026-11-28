@@ -14,6 +14,7 @@ import {
   BluetoothConstants,
   bluetoothManager,
   ConnectState,
+  ftpLogUploader,
   obdEngine,
   otaUpdateManager,
   telemetryLogger,
@@ -24,7 +25,9 @@ import {
   useBluetoothDetectedProfile,
   useConnectState,
   useDashboardSnapshot,
+  useDebugLogging,
   useDetectedHvacSource,
+  useFtpUploader,
   useOtaSnapshot,
   useTelemetrySnapshot,
 } from '../hooks/useEngine';
@@ -120,12 +123,27 @@ export function SettingsScreen({
   const btAdapterMode = useBluetoothAdapterMode();
   const btDetectedProfile = useBluetoothDetectedProfile();
   const telemetry = useTelemetrySnapshot();
+  const debugLogging = useDebugLogging();
+  const ftp = useFtpUploader();
   const hvac = dashSnap.hvacConfig;
 
   const [testerNameDraft, setTesterNameDraft] = useState(telemetry.testerName);
   useEffect(() => {
     setTesterNameDraft(telemetry.testerName);
   }, [telemetry.testerName]);
+
+  // Lokaler Edit-Puffer für FTP-Server-Konfiguration
+  const [hostDraft, setHostDraft] = useState(ftp.host);
+  const [portDraft, setPortDraft] = useState(String(ftp.port));
+  const [userDraft, setUserDraft] = useState(ftp.user);
+  const [passDraft, setPassDraft] = useState(ftpLogUploader.getConfig().password);
+  const [remoteDraft, setRemoteDraft] = useState(ftp.remotePath);
+  useEffect(() => {
+    setHostDraft(ftp.host);
+    setPortDraft(String(ftp.port));
+    setUserDraft(ftp.user);
+    setRemoteDraft(ftp.remotePath);
+  }, [ftp.host, ftp.port, ftp.user, ftp.remotePath]);
 
   const [keepScreenOn, setKeepScreenOn] = useKeepScreenOn();
   const [serviceUuid, setServiceUuid] = useState(BluetoothConstants.serviceUuid);
@@ -674,6 +692,15 @@ export function SettingsScreen({
             />
           </View>
 
+          <View style={styles.toggleRow}>
+            <Text style={styles.cardText}>Debug: Alle Frames loggen</Text>
+            <Switch
+              value={debugLogging}
+              onValueChange={(v) => void obdEngine.setDebugLogging(v)}
+              trackColor={{ false: AppTheme.divider, true: AppTheme.accent }}
+            />
+          </View>
+
           <Text style={styles.cardText}>Tester-Name / Fahrzeug:</Text>
           <TextInput
             style={styles.uuidInput}
@@ -720,7 +747,120 @@ export function SettingsScreen({
           ) : null}
 
           <Text style={styles.hintText}>
-            Überträgt Live-Signale, erkannte BLE-GATT-Profile, Steuergeräte-Antworten und Fehlerprotokolle (inkl. Offline-Puffer bei fehlendem Empfang) an den Diagnose-Server.
+            Überträgt Live-Signale, erkannte BLE-GATT-Profile, Steuergeräte-Antworten und Fehlerprotokolle (inkl. Offline-Puffer bei fehlendem Empfang) an den Diagnose-Server. Der Debug-Schalter protokolliert zusätzlich alle gesendeten und empfangenen Frames im Log-Tab (zur Fehleranalyse – melde die Raw-Hex-Werte nach Bedarf).
+          </Text>
+        </View>
+      </View>
+
+      {/* FTP-LOG-UPLOAD */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>FTP-LOG-UPLOAD</Text>
+        <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <Text style={styles.cardText}>Protokoll auf FTP-Server uploaden</Text>
+            <Switch
+              value={ftp.enabled}
+              onValueChange={(v) => ftpLogUploader.setEnabled(v)}
+              trackColor={{ false: AppTheme.divider, true: AppTheme.accent }}
+            />
+          </View>
+
+          <Text style={styles.cardText}>Server:</Text>
+          <TextInput
+            style={styles.uuidInput}
+            value={hostDraft}
+            onChangeText={setHostDraft}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="Host"
+            placeholderTextColor={AppTheme.foregroundDim}
+          />
+          <TextInput
+            style={styles.uuidInput}
+            value={portDraft}
+            onChangeText={setPortDraft}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="numeric"
+            placeholder="Port"
+            placeholderTextColor={AppTheme.foregroundDim}
+          />
+
+          <Text style={styles.cardText}>Benutzer:</Text>
+          <TextInput
+            style={styles.uuidInput}
+            value={userDraft}
+            onChangeText={setUserDraft}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="FTP-User"
+            placeholderTextColor={AppTheme.foregroundDim}
+          />
+          <TextInput
+            style={styles.uuidInput}
+            value={passDraft}
+            onChangeText={setPassDraft}
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry
+            placeholder="Passwort"
+            placeholderTextColor={AppTheme.foregroundDim}
+          />
+
+          <Text style={styles.cardText}>Remote-Verzeichnis:</Text>
+          <TextInput
+            style={styles.uuidInput}
+            value={remoteDraft}
+            onChangeText={setRemoteDraft}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="/Bimmerlive/logs"
+            placeholderTextColor={AppTheme.foregroundDim}
+          />
+
+          <Pressable
+            style={styles.saveButton}
+            onPress={() => {
+              const portNum = parseInt(portDraft, 10);
+              const current = ftpLogUploader.getConfig();
+              ftpLogUploader.setConfig({
+                host: hostDraft.trim(),
+                port: Number.isFinite(portNum) && portNum > 0 ? portNum : 21,
+                user: userDraft.trim(),
+                password: passDraft.trim() !== '' ? passDraft : current.password,
+                remotePath: remoteDraft.trim() || '/Bimmerlive/logs',
+              });
+            }}
+          >
+            <Text style={styles.saveButtonText}>FTP-Konfiguration speichern</Text>
+          </Pressable>
+
+          <View style={styles.otaMetaRow}>
+            <Text style={styles.hintText}>Status:</Text>
+            <Text style={styles.otaMetaValue}>
+              {ftp.uploading
+                ? 'Upload läuft …'
+                : `${ftp.uploads} Uploads${ftp.failedUploads > 0 ? ` · ${ftp.failedUploads} fehlgeschlagen` : ''}`}
+            </Text>
+          </View>
+          {ftp.lastUploadAt ? (
+            <View style={styles.otaMetaRow}>
+              <Text style={styles.hintText}>Letzter Upload:</Text>
+              <Text style={styles.otaMetaValue}>{ftp.lastUploadAt}</Text>
+            </View>
+          ) : null}
+          {ftp.lastFileName ? (
+            <View style={styles.otaMetaRow}>
+              <Text style={styles.hintText}>Datei:</Text>
+              <Text style={styles.otaMetaValue}>{ftp.lastFileName}</Text>
+            </View>
+          ) : null}
+          {ftp.lastError ? (
+            <Text style={styles.hintText}>{ftp.lastError}</Text>
+          ) : null}
+
+          <Text style={styles.hintText}>
+            Lädt das Engine-Protokoll in regelmäßigen Abständen (ca. 60 s, ggf. sofort beim App-Background) als Log-Datei auf den FTP-Server hoch.
           </Text>
         </View>
       </View>

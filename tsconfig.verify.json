@@ -14,6 +14,7 @@
     "src/engine/BluetoothManager.ts",
     "src/engine/SignalHistoryStore.ts",
     "src/engine/TelemetryLogger.ts",
+    "src/engine/FtpLogUploader.ts",
     "src/models/Signals.ts",
     "src/models/DashboardLayout.ts",
     "src/models/OBDSignal.ts"

@@ -17,7 +17,7 @@
     },
     "ios": {
       "bundleIdentifier": "at.dronepix.electrified",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }

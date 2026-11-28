@@ -314,8 +314,12 @@ export class FtpLogUploader {
 
   private flushTimer: ReturnType<typeof setInterval> | null = null;
   private listeners = new Set<() => void>();
+  private snapshot: FtpUploaderSnapshot;
 
   constructor() {
+    // Snapshot einmalig aufbauen – getSnapshot() darf NICHT jedes Mal ein neues
+    // Objekt liefern (sonst Endlosschleife in useSyncExternalStore).
+    this.snapshot = this.buildSnapshot();
     // Config aus App-Daten laden (falls vorhanden)
     void this.hydrateStorage();
   }
@@ -353,6 +357,7 @@ export class FtpLogUploader {
   }
 
   private emit(): void {
+    this.snapshot = this.buildSnapshot();
     this.listeners.forEach((l) => l());
   }
 
@@ -364,6 +369,10 @@ export class FtpLogUploader {
   }
 
   getSnapshot(): FtpUploaderSnapshot {
+    return this.snapshot;
+  }
+
+  private buildSnapshot(): FtpUploaderSnapshot {
     return {
       enabled: this.config.enabled,
       host: this.config.host,

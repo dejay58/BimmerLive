@@ -25,7 +25,8 @@
     "android": {
       "package": "at.dronepix.electrifiedlive",
       "adaptiveIcon": {
-        "backgroundColor": "#171A1F"
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundColor": "#060A12"
       }
     },
     "web": {

@@ -13,10 +13,16 @@ expo-env.d.ts
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
 *.mobileprovision
+
+# Signing / build secrets
+credentials.json
+credentials/credentials.json
+credentials/*.keystore
 
 # Metro
 .metro-health-check*

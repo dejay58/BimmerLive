@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p9_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#101B2D"/>
+          <stop offset="100%" stop-color="#060A12"/>
+        </linearGradient>
+        <linearGradient id="p9_blue" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3B9EFF"/>
+          <stop offset="100%" stop-color="#1C69D4"/>
+        </linearGradient>
+        <filter id="p9_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p9_bg)"/>
+      <circle cx="512" cy="512" r="392" fill="none" stroke="#1E3254" stroke-width="12"/>
+      <!-- Stilisiertes geometrisches B links -->
+      <path d="M 244 256 H 468 C 566 256 622 306 622 382 C 622 438 588 478 536 496 C 604 514 646 562 646 632 C 646 718 582 772 472 772 H 244 Z M 352 346 V 458 H 452 C 492 458 516 436 516 402 C 516 368 492 346 452 346 Z M 352 544 V 682 H 464 C 510 682 536 658 536 614 C 536 568 510 544 464 544 Z" fill="url(#p9_blue)"/>
+      <!-- Leuchtendes Elektro-"i" rechts im Vordergrund -->
+      <rect x="692" y="424" width="104" height="348" rx="52" fill="#40D6C4" filter="url(#p9_glow)" opacity="0.6"/>
+      <rect x="692" y="424" width="104" height="348" rx="52" fill="#FFFFFF"/>
+      <path d="M 760 222 L 692 322 L 744 322 L 720 392 L 808 284 L 754 284 Z" fill="#40D6C4"/>
+    </svg>

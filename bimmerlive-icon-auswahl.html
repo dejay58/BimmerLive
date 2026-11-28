@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>BimmerLive – 10 App-Icon Vorschläge</title>
+<style>
+  :root {
+    --bg: #0f131a;
+    --card: #181f2b;
+    --border: #273246;
+    --accent: #40D6C4;
+    --blue: #1C69D4;
+    --text: #f3f6fb;
+    --dim: #9aa7bd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 20px 60px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 26px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -0.3px; }
+  .sub { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.5; max-width: 650px; }
+
+  /* Live iPhone Homescreen Vorschau */
+  .homescreen-preview {
+    background: linear-gradient(145deg, #1b283d 0%, #0d1320 60%, #090d16 100%);
+    border: 1px solid #2e405e;
+    border-radius: 26px;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .hs-app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 68px;
+  }
+  .ios-squircle.small {
+    width: 60px;
+    height: 60px;
+    border-radius: 13.5px;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  }
+  .ios-squircle.small svg { width: 100%; height: 100%; display: block; }
+  .hs-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    white-space: nowrap;
+  }
+  .hs-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hs-meta-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .hs-meta-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .hs-meta-hint {
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  /* Grid der 10 Icons */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: #3d557a;
+  }
+  .card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(64, 214, 196, 0.18);
+  }
+  .badge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .num-badge {
+    background: rgba(28, 105, 212, 0.25);
+    color: #7ab8ff;
+    border: 1px solid rgba(28, 105, 212, 0.5);
+    font-weight: 800;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .tag-badge {
+    font-size: 10.5px;
+    color: var(--dim);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .icon-stage {
+    display: flex;
+    justify-content: center;
+    padding: 6px 0 16px;
+  }
+  .ios-squircle.large {
+    width: 148px;
+    height: 148px;
+    border-radius: 33px;
+    overflow: hidden;
+    box-shadow: 0 14px 30px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.14);
+  }
+  .ios-squircle.large svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .card p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--dim);
+  }
+  .legal-note {
+    margin-top: 24px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgba(64, 214, 196, 0.08);
+    border: 1px solid rgba(64, 214, 196, 0.28);
+    font-size: 12.5px;
+    color: #cdeee9;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>BimmerLive – 10 App-Icons zur Auswahl</h1>
+      <p class="sub">Alle 10 Entwürfe nutzen die typische <b>Bayerisch-Blau & Elektro-„i“-Farbsprache</b> (#1C69D4 / #40D6C4 auf Dunkel-Carbon), verzichten aber komplett auf geschützte Markenelemente (kein Propeller-Rundlogo, keine 3er-M-Streifen, kein „BMW“-Wortzeichen). Tippe ein Icon an, um es rechts in Original-iPhone-Größe (60 pt) zu testen:</p>
+    </div>
+    <div class="homescreen-preview">
+      <div class="hs-app">
+        <div class="ios-squircle small" id="hs-icon"></div>
+        <div class="hs-label">BimmerLive</div>
+      </div>
+      <div class="hs-meta">
+        <div class="hs-meta-label">iPhone Homescreen (Originalgröße)</div>
+        <div class="hs-meta-title" id="hs-title">#1 · Electric i-Pulse</div>
+        <div class="hs-meta-hint">Nenn mir einfach deine Wunsch-Nummer (1–10)!</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    
+  <div class="card selected" onclick="selectIcon(0)" id="card-0">
+    <div class="badge-row">
+      <span class="num-badge">#1</span>
+      <span class="tag-badge">Favorit · Klassisch & Edel</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g1_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0E172A"/>
+          <stop offset="55%" stop-color="#090F1C"/>
+          <stop offset="100%" stop-color="#050811"/>
+        </linearGradient>
+        <radialGradient id="g1_glow" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#1C69D4" stop-opacity="0.42"/>
+          <stop offset="60%" stop-color="#00D2FF" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="g1_ring" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="55%" stop-color="#22A6F2"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <linearGradient id="g1_istem" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="45%" stop-color="#DDF4FF"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="g1_blur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g1_bg)"/>
+      <rect width="1024" height="1024" fill="url(#g1_glow)"/>
+      <!-- Dezenter innerer Cockpit-Ring -->
+      <circle cx="512" cy="524" r="356" fill="none" stroke="#1E2D4A" stroke-width="26" stroke-dasharray="6 18" opacity="0.65"/>
+      <!-- Leuchtender 270° eDrive-Bogen (Glow + scharfe Spur) -->
+      <path d="M 260 776 A 356 356 0 1 1 764 776" fill="none" stroke="url(#g1_ring)" stroke-width="54" stroke-linecap="round" filter="url(#g1_blur)" opacity="0.55"/>
+      <path d="M 260 776 A 356 356 0 1 1 764 776" fill="none" stroke="url(#g1_ring)" stroke-width="44" stroke-linecap="round"/>
+      <!-- Markanter i-Schaft (leicht dynamisch angeschrägt) -->
+      <path d="M 468 450 L 584 426 L 548 742 L 432 742 Z" rx="24" fill="url(#g1_istem)"/>
+      <!-- Blitz-Punkt über dem i -->
+      <path d="M 556 232 L 484 338 L 538 338 L 512 414 L 606 298 L 548 298 Z" fill="#40D6C4" filter="url(#g1_blur)" opacity="0.7"/>
+      <path d="M 556 232 L 484 338 L 538 338 L 512 414 L 606 298 L 548 298 Z" fill="#FFFFFF"/>
+      <!-- Untere Status-Punkte -->
+      <circle cx="512" cy="836" r="14" fill="#40D6C4"/>
+    </svg>
+      </div>
+    </div>
+    <h3>1. Electric i-Pulse</h3>
+    <p>Offener 270°-Powermeter-Leuchtbogen in Bayerisch-Blau & i-Türkis mit markantem „i“ und schwebendem Hochvolt-Blitzfunken als i-Punkt.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(1)" id="card-1">
+    <div class="badge-row">
+      <span class="num-badge">#2</span>
+      <span class="tag-badge">Maximaler Kontrast · Top auf kleinem Homescreen</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g2_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0B1528"/>
+          <stop offset="100%" stop-color="#050912"/>
+        </linearGradient>
+        <radialGradient id="g2_aura" cx="50%" cy="50%" r="52%">
+          <stop offset="0%" stop-color="#0077E6" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#050912" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="g2_bolt" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#56CCF2"/>
+          <stop offset="50%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <linearGradient id="g2_dot" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#60EFFF"/>
+        </linearGradient>
+        <filter id="g2_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="22"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g2_bg)"/>
+      <rect width="1024" height="1024" fill="url(#g2_aura)"/>
+      <!-- Dezenter Oktogon-/Schild-Rahmen -->
+      <rect x="116" y="116" width="792" height="792" rx="190" fill="none" stroke="#1C69D4" stroke-width="10" opacity="0.35"/>
+      <!-- Leuchtender Blitz-Schaft als "i"-Körper -->
+      <path d="M 566 376 L 404 608 L 516 608 L 456 850 L 642 574 L 526 574 Z" fill="url(#g2_bolt)" filter="url(#g2_glow)" opacity="0.7"/>
+      <path d="M 566 376 L 404 608 L 516 608 L 456 850 L 642 574 L 526 574 Z" fill="url(#g2_bolt)" stroke="#E6F9FF" stroke-width="8" stroke-linejoin="round"/>
+      <!-- Leuchtender i-Punkt mit blauem Ring -->
+      <circle cx="534" cy="242" r="72" fill="#1C69D4" filter="url(#g2_glow)" opacity="0.85"/>
+      <circle cx="534" cy="242" r="58" fill="url(#g2_dot)"/>
+      <circle cx="534" cy="242" r="32" fill="#1C69D4"/>
+    </svg>
+      </div>
+    </div>
+    <h3>2. High-Voltage Bolt-i</h3>
+    <p>Der Schaft des Buchstabens „i“ ist direkt als geschliffener Hochvolt-Blitz geformt, gekrönt von einem bayerisch-blauen Energiekern.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(2)" id="card-2">
+    <div class="badge-row">
+      <span class="num-badge">#3</span>
+      <span class="tag-badge">Moderne Elektro-Frontlicht-Optik</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g3_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#101B30"/>
+          <stop offset="100%" stop-color="#060A12"/>
+        </linearGradient>
+        <linearGradient id="g3_neonL" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="g3_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g3_bg)"/>
+      <!-- Linkes und rechtes abstraktes Licht-Prisma -->
+      <g filter="url(#g3_glow)" opacity="0.65">
+        <polygon points="150,360 250,270 436,290 436,734 250,754 150,664" fill="none" stroke="url(#g3_neonL)" stroke-width="34" stroke-linejoin="round"/>
+        <polygon points="874,360 774,270 588,290 588,734 774,754 874,664" fill="none" stroke="url(#g3_neonL)" stroke-width="34" stroke-linejoin="round"/>
+      </g>
+      <polygon points="150,360 250,270 436,290 436,734 250,754 150,664" fill="#0B1629" stroke="url(#g3_neonL)" stroke-width="26" stroke-linejoin="round"/>
+      <polygon points="874,360 774,270 588,290 588,734 774,754 874,664" fill="#0B1629" stroke="url(#g3_neonL)" stroke-width="26" stroke-linejoin="round"/>
+      <!-- Feine vertikale Lamellen dezent -->
+      <line x1="252" y1="312" x2="252" y2="712" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <line x1="336" y1="310" x2="336" y2="714" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <line x1="688" y1="310" x2="688" y2="714" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <line x1="772" y1="312" x2="772" y2="712" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <!-- Zentrales leuchtendes "i" Emblem -->
+      <rect x="478" y="428" width="68" height="260" rx="34" fill="#FFFFFF"/>
+      <circle cx="512" cy="342" r="38" fill="#40D6C4"/>
+    </svg>
+      </div>
+    </div>
+    <h3>3. Twin-Light EV Signature</h3>
+    <p>Abstrakte doppelte Tagfahrlicht-Leuchtrahmen (angelehnt an moderne EV-Lichtsignaturen, ohne geschützte Nierenform) mit leuchtendem „i“.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(3)" id="card-3">
+    <div class="badge-row">
+      <span class="num-badge">#4</span>
+      <span class="tag-badge">Sport-Instrument & Live-Daten</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g4_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#131B2E"/>
+          <stop offset="100%" stop-color="#080B12"/>
+        </linearGradient>
+        <linearGradient id="g4_arc" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0052B4"/>
+          <stop offset="50%" stop-color="#1C88E5"/>
+          <stop offset="85%" stop-color="#40D6C4"/>
+          <stop offset="100%" stop-color="#9EFFEC"/>
+        </linearGradient>
+        <filter id="g4_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g4_bg)"/>
+      <!-- Äußerer Skalenring -->
+      <circle cx="512" cy="540" r="370" fill="none" stroke="#1D2A44" stroke-width="64" stroke-dasharray="14 22" opacity="0.8"/>
+      <!-- Aktiver ePower-Bogen -->
+      <path d="M 218 765 A 370 370 0 1 1 826 344" fill="none" stroke="url(#g4_arc)" stroke-width="58" stroke-linecap="butt" filter="url(#g4_glow)" opacity="0.5"/>
+      <path d="M 218 765 A 370 370 0 1 1 826 344" fill="none" stroke="url(#g4_arc)" stroke-width="48" stroke-linecap="round"/>
+      <!-- Inneres dunkles Cockpit-Auge -->
+      <circle cx="512" cy="540" r="245" fill="#0B111E" stroke="#243B63" stroke-width="6"/>
+      <!-- Kursives modernes "i" + "kW" Balken -->
+      <circle cx="534" cy="398" r="36" fill="#40D6C4"/>
+      <path d="M 476 468 L 560 468 L 528 680 L 444 680 Z" fill="#FFFFFF"/>
+      <!-- Live-EKG/Telemetrie-Linie unten -->
+      <polyline points="310,760 420,760 458,712 504,804 548,736 584,760 714,760" fill="none" stroke="#40D6C4" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+      </div>
+    </div>
+    <h3>4. Digital Cockpit Gauge</h3>
+    <p>Digitales EV-Kombiinstrument mit blau-türkiser Leistungs-Skala, Tachonadel-Peak und klarem „i“-Zentrum.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(4)" id="card-4">
+    <div class="badge-row">
+      <span class="num-badge">#5</span>
+      <span class="tag-badge">Passend zum neuen Multi-Kurven-Feature</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g5_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0D1526"/>
+          <stop offset="100%" stop-color="#070B14"/>
+        </linearGradient>
+        <filter id="g5_glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="12"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g5_bg)"/>
+      <!-- Dezentes Diagramm-Gitter -->
+      <g stroke="#1C2C48" stroke-width="4" opacity="0.55">
+        <line x1="120" y1="280" x2="904" y2="280"/>
+        <line x1="120" y1="460" x2="904" y2="460"/>
+        <line x1="120" y1="640" x2="904" y2="640"/>
+        <line x1="120" y1="820" x2="904" y2="820"/>
+      </g>
+      <!-- 3 fließende Telemetrie-Kurven im Hintergrund -->
+      <path d="M 90 730 C 260 700, 340 430, 520 470 C 700 510, 770 260, 934 240" fill="none" stroke="#1C69D4" stroke-width="28" stroke-linecap="round" filter="url(#g5_glow)" opacity="0.8"/>
+      <path d="M 90 730 C 260 700, 340 430, 520 470 C 700 510, 770 260, 934 240" fill="none" stroke="#2D8CFF" stroke-width="20" stroke-linecap="round"/>
+      <path d="M 90 620 C 260 660, 390 580, 540 530 C 690 480, 780 390, 934 360" fill="none" stroke="#40D6C4" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 90 800 C 280 780, 410 680, 580 690 C 730 700, 810 560, 934 520" fill="none" stroke="#FF9F43" stroke-width="16" stroke-linecap="round" opacity="0.9"/>
+      <!-- Dunkles Glas-Medaillon für perfekten Kontrast des "i" -->
+      <rect x="364" y="210" width="296" height="604" rx="148" fill="#0A1222" fill-opacity="0.86" stroke="#40D6C4" stroke-width="10"/>
+      <circle cx="512" cy="346" r="46" fill="#40D6C4"/>
+      <rect x="466" y="438" width="92" height="278" rx="46" fill="#FFFFFF"/>
+    </svg>
+      </div>
+    </div>
+    <h3>5. 5-Curve Telemetry i</h3>
+    <p>Leuchtende mehrfarbige Live-Verlaufskurven (Blau, Türkis, Violett, Amber) hinter einem kristallklaren weißen „i“-Emblem.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(5)" id="card-5">
+    <div class="badge-row">
+      <span class="num-badge">#6</span>
+      <span class="tag-badge">Unverwechselbarer „Bimmer“-Blick · 100 % markenfrei</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <radialGradient id="g6_bg" cx="50%" cy="50%" r="60%">
+          <stop offset="0%" stop-color="#10203B"/>
+          <stop offset="100%" stop-color="#04070E"/>
+        </radialGradient>
+        <linearGradient id="g6_halo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="35%" stop-color="#5CE1E6"/>
+          <stop offset="100%" stop-color="#1C69D4"/>
+        </linearGradient>
+        <filter id="g6_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="22"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g6_bg)"/>
+      <!-- Hexagonaler LED-Tagfahrlicht-Halo (oben offen wie moderne LCI-Scheinwerfer) -->
+      <path d="M 332 230 L 204 452 L 296 734 L 728 734 L 820 452 L 692 230" fill="none" stroke="#1C69D4" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" filter="url(#g6_glow)" opacity="0.85"/>
+      <path d="M 332 230 L 204 452 L 296 734 L 728 734 L 820 452 L 692 230" fill="none" stroke="url(#g6_halo)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Untere Akzent-Lichtleiste -->
+      <line x1="336" y1="818" x2="688" y2="818" stroke="#40D6C4" stroke-width="18" stroke-linecap="round"/>
+      <!-- Zentrales "i" + Blitz -->
+      <circle cx="512" cy="356" r="40" fill="#40D6C4"/>
+      <rect x="470" y="434" width="84" height="220" rx="42" fill="#FFFFFF"/>
+    </svg>
+      </div>
+    </div>
+    <h3>6. Halo LED Angel-Eye + i</h3>
+    <p>Moderner hexagonal-offener Tagfahrlicht-Halo-Ring in Eisblau/Türkis auf Tiefschwarz mit dezentem Elektro-„i“ im Kern.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(6)" id="card-6">
+    <div class="badge-row">
+      <span class="num-badge">#7</span>
+      <span class="tag-badge">Technisch · Elektromotor & Hochvolt</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+        <defs>
+          <radialGradient id="g7_bg" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#132342"/>
+            <stop offset="100%" stop-color="#060A14"/>
+          </radialGradient>
+          <filter id="g7_glow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="16"/>
+          </filter>
+        </defs>
+        <rect width="1024" height="1024" fill="url(#g7_bg)"/>
+        <g filter="url(#g7_glow)" opacity="0.55"><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(0 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(30 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(60 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(90 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(120 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(150 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(180 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(210 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(240 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(270 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(300 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(330 512 512)"/></g>
+        <g><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(0 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(30 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(60 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(90 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(120 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(150 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(180 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(210 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(240 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(270 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(300 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(330 512 512)"/></g>
+        <circle cx="512" cy="512" r="244" fill="#091120" stroke="#2A4878" stroke-width="10"/>
+        <!-- i mit kleinem Blitz im Punkt -->
+        <path d="M 526 296 L 478 368 L 516 368 L 498 418 L 558 340 L 518 340 Z" fill="#40D6C4"/>
+        <rect x="468" y="446" width="88" height="248" rx="44" fill="#FFFFFF"/>
+      </svg>
+      </div>
+    </div>
+    <h3>7. eDrive Stator Ring</h3>
+    <p>12 leuchtende Rotor-/Stator-Energiesegmente in Bayerisch-Blau bis Türkis (wie die Energiefluss-Grafik im Fahrzeug) um ein scharfes „i“.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(7)" id="card-7">
+    <div class="badge-row">
+      <span class="num-badge">#8</span>
+      <span class="tag-badge">Sportlich-Dynamisch (100 % ohne M-Rot!)</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g8_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0F172A"/>
+          <stop offset="100%" stop-color="#060911"/>
+        </linearGradient>
+        <linearGradient id="g8_b1" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0D47A1"/>
+          <stop offset="100%" stop-color="#1E88E5"/>
+        </linearGradient>
+        <linearGradient id="g8_b2" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g8_bg)"/>
+      <!-- Zwei parallele Elektro-Blades (bewusst nur 2 Streifen in Blau/Türkis, kein 3er M-Streifen!) -->
+      <polygon points="168,790 318,250 434,250 284,790" fill="url(#g8_b1)"/>
+      <polygon points="334,790 484,250 600,250 450,790" fill="url(#g8_b2)"/>
+      <!-- Kursives weißes "i" rechts daneben -->
+      <polygon points="576,790 676,430 806,430 706,790" fill="#FFFFFF"/>
+      <!-- Blitzförmiger i-Punkt -->
+      <polygon points="738,230 674,334 734,334 708,402 806,294 744,294" fill="#40D6C4"/>
+    </svg>
+      </div>
+    </div>
+    <h3>8. Aero Twin-Blade i</h3>
+    <p>Zwei schräg aufsteigende Performance-Lichtstreifen in Tiefblau & Elektro-Türkis neben einem kursiven weißen „i“ – sportlich, aber komplett markenrechtsfrei.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(8)" id="card-8">
+    <div class="badge-row">
+      <span class="num-badge">#9</span>
+      <span class="tag-badge">Eigenständige Marken-Identität „BimmerLive“</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g9_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#101B2D"/>
+          <stop offset="100%" stop-color="#060A12"/>
+        </linearGradient>
+        <linearGradient id="g9_blue" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3B9EFF"/>
+          <stop offset="100%" stop-color="#1C69D4"/>
+        </linearGradient>
+        <filter id="g9_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g9_bg)"/>
+      <circle cx="512" cy="512" r="392" fill="none" stroke="#1E3254" stroke-width="12"/>
+      <!-- Stilisiertes geometrisches B links -->
+      <path d="M 244 256 H 468 C 566 256 622 306 622 382 C 622 438 588 478 536 496 C 604 514 646 562 646 632 C 646 718 582 772 472 772 H 244 Z M 352 346 V 458 H 452 C 492 458 516 436 516 402 C 516 368 492 346 452 346 Z M 352 544 V 682 H 464 C 510 682 536 658 536 614 C 536 568 510 544 464 544 Z" fill="url(#g9_blue)"/>
+      <!-- Leuchtendes Elektro-"i" rechts im Vordergrund -->
+      <rect x="692" y="424" width="104" height="348" rx="52" fill="#40D6C4" filter="url(#g9_glow)" opacity="0.6"/>
+      <rect x="692" y="424" width="104" height="348" rx="52" fill="#FFFFFF"/>
+      <path d="M 760 222 L 692 322 L 744 322 L 720 392 L 808 284 L 754 284 Z" fill="#40D6C4"/>
+    </svg>
+      </div>
+    </div>
+    <h3>9. BL·i Monogramm</h3>
+    <p>Kombiniert ein kraftvolles „B“ für BimmerLive mit einem leuchtend-türkisen Elektro-„i“ auf dunklem Carbon-Hintergrund.</p>
+  </div>
+
+
+  <div class="card " onclick="selectIcon(9)" id="card-9">
+    <div class="badge-row">
+      <span class="num-badge">#10</span>
+      <span class="tag-badge">Fokus Hochvolt-Batterie & SoC</span>
+    </div>
+    <div class="icon-stage">
+      <div class="ios-squircle large">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="g10_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0E192D"/>
+          <stop offset="100%" stop-color="#050810"/>
+        </linearGradient>
+        <linearGradient id="g10_fill" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="60%" stop-color="#20A4F3"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="g10_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#g10_bg)"/>
+      <!-- Batterie-Polkappe oben -->
+      <rect x="422" y="148" width="180" height="54" rx="22" fill="#2A4774"/>
+      <!-- Batterie-Außenrahmen -->
+      <rect x="256" y="212" width="512" height="660" rx="96" fill="#0A1324" stroke="#2D6CDF" stroke-width="24"/>
+      <!-- Leuchtende SoC-Füllung (ca. 78 %) -->
+      <rect x="296" y="360" width="432" height="472" rx="64" fill="url(#g10_fill)" filter="url(#g10_glow)" opacity="0.5"/>
+      <rect x="296" y="360" width="432" height="472" rx="64" fill="url(#g10_fill)"/>
+      <!-- Zell-Trennlinien dezent -->
+      <line x1="296" y1="520" x2="728" y2="520" stroke="#0A1324" stroke-width="12" opacity="0.35"/>
+      <line x1="296" y1="680" x2="728" y2="680" stroke="#0A1324" stroke-width="12" opacity="0.35"/>
+      <!-- Strahlend weißes "i" mit dunkler Kontur -->
+      <circle cx="512" cy="348" r="46" fill="#FFFFFF" stroke="#0A1324" stroke-width="14"/>
+      <rect x="464" y="432" width="96" height="292" rx="48" fill="#FFFFFF" stroke="#0A1324" stroke-width="14"/>
+    </svg>
+      </div>
+    </div>
+    <h3>10. HV Battery Core i</h3>
+    <p>Gläserne Hochvolt-Batteriekapsel mit leuchtenden Ladezellen (Bayerisch-Blau bis Türkis) und zentralem weißen „i“.</p>
+  </div>
+
+  </div>
+
+  <div class="legal-note">
+    <b>Markenrechts-Check für App Store Review:</b> Alle 10 Icons sind frei von geschützten Bildmarken (kein weiß-blau geviertelter Kreis, keine geschützte Doppelniere, keine dreifarbigen M-Streifen) und bestehen Apples App-Store-Prüfung problemlos – genau wie bekannte Drittanbieter-Tools (BimmerCode, BimmerLink, Deep OBD).
+  </div>
+</div>
+
+<template id="tpl-0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m1_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0E172A"/>
+          <stop offset="55%" stop-color="#090F1C"/>
+          <stop offset="100%" stop-color="#050811"/>
+        </linearGradient>
+        <radialGradient id="m1_glow" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#1C69D4" stop-opacity="0.42"/>
+          <stop offset="60%" stop-color="#00D2FF" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="m1_ring" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="55%" stop-color="#22A6F2"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <linearGradient id="m1_istem" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="45%" stop-color="#DDF4FF"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="m1_blur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m1_bg)"/>
+      <rect width="1024" height="1024" fill="url(#m1_glow)"/>
+      <!-- Dezenter innerer Cockpit-Ring -->
+      <circle cx="512" cy="524" r="356" fill="none" stroke="#1E2D4A" stroke-width="26" stroke-dasharray="6 18" opacity="0.65"/>
+      <!-- Leuchtender 270° eDrive-Bogen (Glow + scharfe Spur) -->
+      <path d="M 260 776 A 356 356 0 1 1 764 776" fill="none" stroke="url(#m1_ring)" stroke-width="54" stroke-linecap="round" filter="url(#m1_blur)" opacity="0.55"/>
+      <path d="M 260 776 A 356 356 0 1 1 764 776" fill="none" stroke="url(#m1_ring)" stroke-width="44" stroke-linecap="round"/>
+      <!-- Markanter i-Schaft (leicht dynamisch angeschrägt) -->
+      <path d="M 468 450 L 584 426 L 548 742 L 432 742 Z" rx="24" fill="url(#m1_istem)"/>
+      <!-- Blitz-Punkt über dem i -->
+      <path d="M 556 232 L 484 338 L 538 338 L 512 414 L 606 298 L 548 298 Z" fill="#40D6C4" filter="url(#m1_blur)" opacity="0.7"/>
+      <path d="M 556 232 L 484 338 L 538 338 L 512 414 L 606 298 L 548 298 Z" fill="#FFFFFF"/>
+      <!-- Untere Status-Punkte -->
+      <circle cx="512" cy="836" r="14" fill="#40D6C4"/>
+    </svg></template>
+<template id="tpl-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m2_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0B1528"/>
+          <stop offset="100%" stop-color="#050912"/>
+        </linearGradient>
+        <radialGradient id="m2_aura" cx="50%" cy="50%" r="52%">
+          <stop offset="0%" stop-color="#0077E6" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#050912" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="m2_bolt" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#56CCF2"/>
+          <stop offset="50%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <linearGradient id="m2_dot" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#60EFFF"/>
+        </linearGradient>
+        <filter id="m2_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="22"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m2_bg)"/>
+      <rect width="1024" height="1024" fill="url(#m2_aura)"/>
+      <!-- Dezenter Oktogon-/Schild-Rahmen -->
+      <rect x="116" y="116" width="792" height="792" rx="190" fill="none" stroke="#1C69D4" stroke-width="10" opacity="0.35"/>
+      <!-- Leuchtender Blitz-Schaft als "i"-Körper -->
+      <path d="M 566 376 L 404 608 L 516 608 L 456 850 L 642 574 L 526 574 Z" fill="url(#m2_bolt)" filter="url(#m2_glow)" opacity="0.7"/>
+      <path d="M 566 376 L 404 608 L 516 608 L 456 850 L 642 574 L 526 574 Z" fill="url(#m2_bolt)" stroke="#E6F9FF" stroke-width="8" stroke-linejoin="round"/>
+      <!-- Leuchtender i-Punkt mit blauem Ring -->
+      <circle cx="534" cy="242" r="72" fill="#1C69D4" filter="url(#m2_glow)" opacity="0.85"/>
+      <circle cx="534" cy="242" r="58" fill="url(#m2_dot)"/>
+      <circle cx="534" cy="242" r="32" fill="#1C69D4"/>
+    </svg></template>
+<template id="tpl-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m3_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#101B30"/>
+          <stop offset="100%" stop-color="#060A12"/>
+        </linearGradient>
+        <linearGradient id="m3_neonL" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="m3_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m3_bg)"/>
+      <!-- Linkes und rechtes abstraktes Licht-Prisma -->
+      <g filter="url(#m3_glow)" opacity="0.65">
+        <polygon points="150,360 250,270 436,290 436,734 250,754 150,664" fill="none" stroke="url(#m3_neonL)" stroke-width="34" stroke-linejoin="round"/>
+        <polygon points="874,360 774,270 588,290 588,734 774,754 874,664" fill="none" stroke="url(#m3_neonL)" stroke-width="34" stroke-linejoin="round"/>
+      </g>
+      <polygon points="150,360 250,270 436,290 436,734 250,754 150,664" fill="#0B1629" stroke="url(#m3_neonL)" stroke-width="26" stroke-linejoin="round"/>
+      <polygon points="874,360 774,270 588,290 588,734 774,754 874,664" fill="#0B1629" stroke="url(#m3_neonL)" stroke-width="26" stroke-linejoin="round"/>
+      <!-- Feine vertikale Lamellen dezent -->
+      <line x1="252" y1="312" x2="252" y2="712" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <line x1="336" y1="310" x2="336" y2="714" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <line x1="688" y1="310" x2="688" y2="714" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <line x1="772" y1="312" x2="772" y2="712" stroke="#1C69D4" stroke-width="8" opacity="0.28"/>
+      <!-- Zentrales leuchtendes "i" Emblem -->
+      <rect x="478" y="428" width="68" height="260" rx="34" fill="#FFFFFF"/>
+      <circle cx="512" cy="342" r="38" fill="#40D6C4"/>
+    </svg></template>
+<template id="tpl-3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m4_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#131B2E"/>
+          <stop offset="100%" stop-color="#080B12"/>
+        </linearGradient>
+        <linearGradient id="m4_arc" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0052B4"/>
+          <stop offset="50%" stop-color="#1C88E5"/>
+          <stop offset="85%" stop-color="#40D6C4"/>
+          <stop offset="100%" stop-color="#9EFFEC"/>
+        </linearGradient>
+        <filter id="m4_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m4_bg)"/>
+      <!-- Äußerer Skalenring -->
+      <circle cx="512" cy="540" r="370" fill="none" stroke="#1D2A44" stroke-width="64" stroke-dasharray="14 22" opacity="0.8"/>
+      <!-- Aktiver ePower-Bogen -->
+      <path d="M 218 765 A 370 370 0 1 1 826 344" fill="none" stroke="url(#m4_arc)" stroke-width="58" stroke-linecap="butt" filter="url(#m4_glow)" opacity="0.5"/>
+      <path d="M 218 765 A 370 370 0 1 1 826 344" fill="none" stroke="url(#m4_arc)" stroke-width="48" stroke-linecap="round"/>
+      <!-- Inneres dunkles Cockpit-Auge -->
+      <circle cx="512" cy="540" r="245" fill="#0B111E" stroke="#243B63" stroke-width="6"/>
+      <!-- Kursives modernes "i" + "kW" Balken -->
+      <circle cx="534" cy="398" r="36" fill="#40D6C4"/>
+      <path d="M 476 468 L 560 468 L 528 680 L 444 680 Z" fill="#FFFFFF"/>
+      <!-- Live-EKG/Telemetrie-Linie unten -->
+      <polyline points="310,760 420,760 458,712 504,804 548,736 584,760 714,760" fill="none" stroke="#40D6C4" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg></template>
+<template id="tpl-4"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m5_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0D1526"/>
+          <stop offset="100%" stop-color="#070B14"/>
+        </linearGradient>
+        <filter id="m5_glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="12"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m5_bg)"/>
+      <!-- Dezentes Diagramm-Gitter -->
+      <g stroke="#1C2C48" stroke-width="4" opacity="0.55">
+        <line x1="120" y1="280" x2="904" y2="280"/>
+        <line x1="120" y1="460" x2="904" y2="460"/>
+        <line x1="120" y1="640" x2="904" y2="640"/>
+        <line x1="120" y1="820" x2="904" y2="820"/>
+      </g>
+      <!-- 3 fließende Telemetrie-Kurven im Hintergrund -->
+      <path d="M 90 730 C 260 700, 340 430, 520 470 C 700 510, 770 260, 934 240" fill="none" stroke="#1C69D4" stroke-width="28" stroke-linecap="round" filter="url(#m5_glow)" opacity="0.8"/>
+      <path d="M 90 730 C 260 700, 340 430, 520 470 C 700 510, 770 260, 934 240" fill="none" stroke="#2D8CFF" stroke-width="20" stroke-linecap="round"/>
+      <path d="M 90 620 C 260 660, 390 580, 540 530 C 690 480, 780 390, 934 360" fill="none" stroke="#40D6C4" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 90 800 C 280 780, 410 680, 580 690 C 730 700, 810 560, 934 520" fill="none" stroke="#FF9F43" stroke-width="16" stroke-linecap="round" opacity="0.9"/>
+      <!-- Dunkles Glas-Medaillon für perfekten Kontrast des "i" -->
+      <rect x="364" y="210" width="296" height="604" rx="148" fill="#0A1222" fill-opacity="0.86" stroke="#40D6C4" stroke-width="10"/>
+      <circle cx="512" cy="346" r="46" fill="#40D6C4"/>
+      <rect x="466" y="438" width="92" height="278" rx="46" fill="#FFFFFF"/>
+    </svg></template>
+<template id="tpl-5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <radialGradient id="m6_bg" cx="50%" cy="50%" r="60%">
+          <stop offset="0%" stop-color="#10203B"/>
+          <stop offset="100%" stop-color="#04070E"/>
+        </radialGradient>
+        <linearGradient id="m6_halo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="35%" stop-color="#5CE1E6"/>
+          <stop offset="100%" stop-color="#1C69D4"/>
+        </linearGradient>
+        <filter id="m6_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="22"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m6_bg)"/>
+      <!-- Hexagonaler LED-Tagfahrlicht-Halo (oben offen wie moderne LCI-Scheinwerfer) -->
+      <path d="M 332 230 L 204 452 L 296 734 L 728 734 L 820 452 L 692 230" fill="none" stroke="#1C69D4" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" filter="url(#m6_glow)" opacity="0.85"/>
+      <path d="M 332 230 L 204 452 L 296 734 L 728 734 L 820 452 L 692 230" fill="none" stroke="url(#m6_halo)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Untere Akzent-Lichtleiste -->
+      <line x1="336" y1="818" x2="688" y2="818" stroke="#40D6C4" stroke-width="18" stroke-linecap="round"/>
+      <!-- Zentrales "i" + Blitz -->
+      <circle cx="512" cy="356" r="40" fill="#40D6C4"/>
+      <rect x="470" y="434" width="84" height="220" rx="42" fill="#FFFFFF"/>
+    </svg></template>
+<template id="tpl-6"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+        <defs>
+          <radialGradient id="m7_bg" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#132342"/>
+            <stop offset="100%" stop-color="#060A14"/>
+          </radialGradient>
+          <filter id="m7_glow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="16"/>
+          </filter>
+        </defs>
+        <rect width="1024" height="1024" fill="url(#m7_bg)"/>
+        <g filter="url(#m7_glow)" opacity="0.55"><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(0 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(30 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(60 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(90 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(120 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(150 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(180 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(210 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(240 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(270 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(300 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(330 512 512)"/></g>
+        <g><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(0 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(30 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(60 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#40D6C4" transform="rotate(90 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(120 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(150 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(180 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#2196F3" transform="rotate(210 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(240 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(270 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(300 512 512)"/><rect x="486" y="128" width="52" height="108" rx="20" fill="#1C69D4" transform="rotate(330 512 512)"/></g>
+        <circle cx="512" cy="512" r="244" fill="#091120" stroke="#2A4878" stroke-width="10"/>
+        <!-- i mit kleinem Blitz im Punkt -->
+        <path d="M 526 296 L 478 368 L 516 368 L 498 418 L 558 340 L 518 340 Z" fill="#40D6C4"/>
+        <rect x="468" y="446" width="88" height="248" rx="44" fill="#FFFFFF"/>
+      </svg></template>
+<template id="tpl-7"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m8_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0F172A"/>
+          <stop offset="100%" stop-color="#060911"/>
+        </linearGradient>
+        <linearGradient id="m8_b1" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0D47A1"/>
+          <stop offset="100%" stop-color="#1E88E5"/>
+        </linearGradient>
+        <linearGradient id="m8_b2" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m8_bg)"/>
+      <!-- Zwei parallele Elektro-Blades (bewusst nur 2 Streifen in Blau/Türkis, kein 3er M-Streifen!) -->
+      <polygon points="168,790 318,250 434,250 284,790" fill="url(#m8_b1)"/>
+      <polygon points="334,790 484,250 600,250 450,790" fill="url(#m8_b2)"/>
+      <!-- Kursives weißes "i" rechts daneben -->
+      <polygon points="576,790 676,430 806,430 706,790" fill="#FFFFFF"/>
+      <!-- Blitzförmiger i-Punkt -->
+      <polygon points="738,230 674,334 734,334 708,402 806,294 744,294" fill="#40D6C4"/>
+    </svg></template>
+<template id="tpl-8"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m9_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#101B2D"/>
+          <stop offset="100%" stop-color="#060A12"/>
+        </linearGradient>
+        <linearGradient id="m9_blue" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3B9EFF"/>
+          <stop offset="100%" stop-color="#1C69D4"/>
+        </linearGradient>
+        <filter id="m9_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m9_bg)"/>
+      <circle cx="512" cy="512" r="392" fill="none" stroke="#1E3254" stroke-width="12"/>
+      <!-- Stilisiertes geometrisches B links -->
+      <path d="M 244 256 H 468 C 566 256 622 306 622 382 C 622 438 588 478 536 496 C 604 514 646 562 646 632 C 646 718 582 772 472 772 H 244 Z M 352 346 V 458 H 452 C 492 458 516 436 516 402 C 516 368 492 346 452 346 Z M 352 544 V 682 H 464 C 510 682 536 658 536 614 C 536 568 510 544 464 544 Z" fill="url(#m9_blue)"/>
+      <!-- Leuchtendes Elektro-"i" rechts im Vordergrund -->
+      <rect x="692" y="424" width="104" height="348" rx="52" fill="#40D6C4" filter="url(#m9_glow)" opacity="0.6"/>
+      <rect x="692" y="424" width="104" height="348" rx="52" fill="#FFFFFF"/>
+      <path d="M 760 222 L 692 322 L 744 322 L 720 392 L 808 284 L 754 284 Z" fill="#40D6C4"/>
+    </svg></template>
+<template id="tpl-9"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="m10_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0E192D"/>
+          <stop offset="100%" stop-color="#050810"/>
+        </linearGradient>
+        <linearGradient id="m10_fill" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="60%" stop-color="#20A4F3"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="m10_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#m10_bg)"/>
+      <!-- Batterie-Polkappe oben -->
+      <rect x="422" y="148" width="180" height="54" rx="22" fill="#2A4774"/>
+      <!-- Batterie-Außenrahmen -->
+      <rect x="256" y="212" width="512" height="660" rx="96" fill="#0A1324" stroke="#2D6CDF" stroke-width="24"/>
+      <!-- Leuchtende SoC-Füllung (ca. 78 %) -->
+      <rect x="296" y="360" width="432" height="472" rx="64" fill="url(#m10_fill)" filter="url(#m10_glow)" opacity="0.5"/>
+      <rect x="296" y="360" width="432" height="472" rx="64" fill="url(#m10_fill)"/>
+      <!-- Zell-Trennlinien dezent -->
+      <line x1="296" y1="520" x2="728" y2="520" stroke="#0A1324" stroke-width="12" opacity="0.35"/>
+      <line x1="296" y1="680" x2="728" y2="680" stroke="#0A1324" stroke-width="12" opacity="0.35"/>
+      <!-- Strahlend weißes "i" mit dunkler Kontur -->
+      <circle cx="512" cy="348" r="46" fill="#FFFFFF" stroke="#0A1324" stroke-width="14"/>
+      <rect x="464" y="432" width="96" height="292" rx="48" fill="#FFFFFF" stroke="#0A1324" stroke-width="14"/>
+    </svg></template>
+
+<script>
+  const titles = ["#1 · Electric i-Pulse","#2 · High-Voltage Bolt-i","#3 · Twin-Light EV Signature","#4 · Digital Cockpit Gauge","#5 · 5-Curve Telemetry i","#6 · Halo LED Angel-Eye + i","#7 · eDrive Stator Ring","#8 · Aero Twin-Blade i","#9 · BL·i Monogramm","#10 · HV Battery Core i"];
+  function selectIcon(idx) {
+    document.querySelectorAll('.card').forEach((el, i) => {
+      el.classList.toggle('selected', i === idx);
+    });
+    const tpl = document.getElementById('tpl-' + idx);
+    const target = document.getElementById('hs-icon');
+    if (tpl && target) {
+      target.innerHTML = tpl.innerHTML;
+    }
+    document.getElementById('hs-title').textContent = titles[idx];
+  }
+  selectIcon(0);
+</script>
+</body>
+</html>

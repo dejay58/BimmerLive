@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p10_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0E192D"/>
+          <stop offset="100%" stop-color="#050810"/>
+        </linearGradient>
+        <linearGradient id="p10_fill" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="60%" stop-color="#20A4F3"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="p10_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p10_bg)"/>
+      <!-- Batterie-Polkappe oben -->
+      <rect x="422" y="148" width="180" height="54" rx="22" fill="#2A4774"/>
+      <!-- Batterie-Außenrahmen -->
+      <rect x="256" y="212" width="512" height="660" rx="96" fill="#0A1324" stroke="#2D6CDF" stroke-width="24"/>
+      <!-- Leuchtende SoC-Füllung (ca. 78 %) -->
+      <rect x="296" y="360" width="432" height="472" rx="64" fill="url(#p10_fill)" filter="url(#p10_glow)" opacity="0.5"/>
+      <rect x="296" y="360" width="432" height="472" rx="64" fill="url(#p10_fill)"/>
+      <!-- Zell-Trennlinien dezent -->
+      <line x1="296" y1="520" x2="728" y2="520" stroke="#0A1324" stroke-width="12" opacity="0.35"/>
+      <line x1="296" y1="680" x2="728" y2="680" stroke="#0A1324" stroke-width="12" opacity="0.35"/>
+      <!-- Strahlend weißes "i" mit dunkler Kontur -->
+      <circle cx="512" cy="348" r="46" fill="#FFFFFF" stroke="#0A1324" stroke-width="14"/>
+      <rect x="464" y="432" width="96" height="292" rx="48" fill="#FFFFFF" stroke="#0A1324" stroke-width="14"/>
+    </svg>

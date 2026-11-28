@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p5_bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0D1526"/>
+          <stop offset="100%" stop-color="#070B14"/>
+        </linearGradient>
+        <filter id="p5_glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="12"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p5_bg)"/>
+      <!-- Dezentes Diagramm-Gitter -->
+      <g stroke="#1C2C48" stroke-width="4" opacity="0.55">
+        <line x1="120" y1="280" x2="904" y2="280"/>
+        <line x1="120" y1="460" x2="904" y2="460"/>
+        <line x1="120" y1="640" x2="904" y2="640"/>
+        <line x1="120" y1="820" x2="904" y2="820"/>
+      </g>
+      <!-- 3 fließende Telemetrie-Kurven im Hintergrund -->
+      <path d="M 90 730 C 260 700, 340 430, 520 470 C 700 510, 770 260, 934 240" fill="none" stroke="#1C69D4" stroke-width="28" stroke-linecap="round" filter="url(#p5_glow)" opacity="0.8"/>
+      <path d="M 90 730 C 260 700, 340 430, 520 470 C 700 510, 770 260, 934 240" fill="none" stroke="#2D8CFF" stroke-width="20" stroke-linecap="round"/>
+      <path d="M 90 620 C 260 660, 390 580, 540 530 C 690 480, 780 390, 934 360" fill="none" stroke="#40D6C4" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 90 800 C 280 780, 410 680, 580 690 C 730 700, 810 560, 934 520" fill="none" stroke="#FF9F43" stroke-width="16" stroke-linecap="round" opacity="0.9"/>
+      <!-- Dunkles Glas-Medaillon für perfekten Kontrast des "i" -->
+      <rect x="364" y="210" width="296" height="604" rx="148" fill="#0A1222" fill-opacity="0.86" stroke="#40D6C4" stroke-width="10"/>
+      <circle cx="512" cy="346" r="46" fill="#40D6C4"/>
+      <rect x="466" y="438" width="92" height="278" rx="46" fill="#FFFFFF"/>
+    </svg>

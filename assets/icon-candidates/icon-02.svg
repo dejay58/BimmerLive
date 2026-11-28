@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p2_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0B1528"/>
+          <stop offset="100%" stop-color="#050912"/>
+        </linearGradient>
+        <radialGradient id="p2_aura" cx="50%" cy="50%" r="52%">
+          <stop offset="0%" stop-color="#0077E6" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#050912" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="p2_bolt" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#56CCF2"/>
+          <stop offset="50%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <linearGradient id="p2_dot" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#60EFFF"/>
+        </linearGradient>
+        <filter id="p2_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="22"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p2_bg)"/>
+      <rect width="1024" height="1024" fill="url(#p2_aura)"/>
+      <!-- Dezenter Oktogon-/Schild-Rahmen -->
+      <rect x="116" y="116" width="792" height="792" rx="190" fill="none" stroke="#1C69D4" stroke-width="10" opacity="0.35"/>
+      <!-- Leuchtender Blitz-Schaft als "i"-Körper -->
+      <path d="M 566 376 L 404 608 L 516 608 L 456 850 L 642 574 L 526 574 Z" fill="url(#p2_bolt)" filter="url(#p2_glow)" opacity="0.7"/>
+      <path d="M 566 376 L 404 608 L 516 608 L 456 850 L 642 574 L 526 574 Z" fill="url(#p2_bolt)" stroke="#E6F9FF" stroke-width="8" stroke-linejoin="round"/>
+      <!-- Leuchtender i-Punkt mit blauem Ring -->
+      <circle cx="534" cy="242" r="72" fill="#1C69D4" filter="url(#p2_glow)" opacity="0.85"/>
+      <circle cx="534" cy="242" r="58" fill="url(#p2_dot)"/>
+      <circle cx="534" cy="242" r="32" fill="#1C69D4"/>
+    </svg>

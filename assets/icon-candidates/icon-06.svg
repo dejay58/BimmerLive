@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <radialGradient id="p6_bg" cx="50%" cy="50%" r="60%">
+          <stop offset="0%" stop-color="#10203B"/>
+          <stop offset="100%" stop-color="#04070E"/>
+        </radialGradient>
+        <linearGradient id="p6_halo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="35%" stop-color="#5CE1E6"/>
+          <stop offset="100%" stop-color="#1C69D4"/>
+        </linearGradient>
+        <filter id="p6_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="22"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p6_bg)"/>
+      <!-- Hexagonaler LED-Tagfahrlicht-Halo (oben offen wie moderne LCI-Scheinwerfer) -->
+      <path d="M 332 230 L 204 452 L 296 734 L 728 734 L 820 452 L 692 230" fill="none" stroke="#1C69D4" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" filter="url(#p6_glow)" opacity="0.85"/>
+      <path d="M 332 230 L 204 452 L 296 734 L 728 734 L 820 452 L 692 230" fill="none" stroke="url(#p6_halo)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Untere Akzent-Lichtleiste -->
+      <line x1="336" y1="818" x2="688" y2="818" stroke="#40D6C4" stroke-width="18" stroke-linecap="round"/>
+      <!-- Zentrales "i" + Blitz -->
+      <circle cx="512" cy="356" r="40" fill="#40D6C4"/>
+      <rect x="470" y="434" width="84" height="220" rx="42" fill="#FFFFFF"/>
+    </svg>

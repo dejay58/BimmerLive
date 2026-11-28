@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p4_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#131B2E"/>
+          <stop offset="100%" stop-color="#080B12"/>
+        </linearGradient>
+        <linearGradient id="p4_arc" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0052B4"/>
+          <stop offset="50%" stop-color="#1C88E5"/>
+          <stop offset="85%" stop-color="#40D6C4"/>
+          <stop offset="100%" stop-color="#9EFFEC"/>
+        </linearGradient>
+        <filter id="p4_glow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p4_bg)"/>
+      <!-- Äußerer Skalenring -->
+      <circle cx="512" cy="540" r="370" fill="none" stroke="#1D2A44" stroke-width="64" stroke-dasharray="14 22" opacity="0.8"/>
+      <!-- Aktiver ePower-Bogen -->
+      <path d="M 218 765 A 370 370 0 1 1 826 344" fill="none" stroke="url(#p4_arc)" stroke-width="58" stroke-linecap="butt" filter="url(#p4_glow)" opacity="0.5"/>
+      <path d="M 218 765 A 370 370 0 1 1 826 344" fill="none" stroke="url(#p4_arc)" stroke-width="48" stroke-linecap="round"/>
+      <!-- Inneres dunkles Cockpit-Auge -->
+      <circle cx="512" cy="540" r="245" fill="#0B111E" stroke="#243B63" stroke-width="6"/>
+      <!-- Kursives modernes "i" + "kW" Balken -->
+      <circle cx="534" cy="398" r="36" fill="#40D6C4"/>
+      <path d="M 476 468 L 560 468 L 528 680 L 444 680 Z" fill="#FFFFFF"/>
+      <!-- Live-EKG/Telemetrie-Linie unten -->
+      <polyline points="310,760 420,760 458,712 504,804 548,736 584,760 714,760" fill="none" stroke="#40D6C4" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>

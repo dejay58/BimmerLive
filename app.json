@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "BimmerLive",
+    "slug": "electrified-live",
+    "version": "1.0.0",
+    "runtimeVersion": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "bimmerlive",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#171A1F",
+    "updates": {
+      "enabled": true,
+      "url": "https://u.expo.dev/b1c1cf92-3749-46c1-b140-ea21f542a4b7",
+      "checkAutomatically": "ON_ERROR_RECOVERY",
+      "fallbackToCacheTimeout": 0
+    },
+    "ios": {
+      "bundleIdentifier": "at.dronepix.electrified",
+      "buildNumber": "7",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "at.dronepix.electrifiedlive",
+      "adaptiveIcon": {
+        "backgroundColor": "#171A1F"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-updates",
+      [
+        "expo-ble-kit",
+        {
+          "bluetoothAlwaysPermission": "BimmerLive verbindet sich per Bluetooth mit deinem OBD-Adapter, um Live-Fahrzeugdaten anzuzeigen.",
+          "ios": {
+            "backgroundModes": [
+              "central"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#080D18",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 132
+        }
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b1c1cf92-3749-46c1-b140-ea21f542a4b7"
+      }
+    },
+    "owner": "dejay58"
+  }
+}

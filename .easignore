@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+web-build/
+server/
+assets/icon-candidates/
+bimmerlive-icon-auswahl.html
+KOMPATIBILITAET-MODELLREIHEN.md
+/ios
+/android
+*.tsbuildinfo
+.DS_Store

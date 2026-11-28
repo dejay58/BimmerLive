@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p1_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0E172A"/>
+          <stop offset="55%" stop-color="#090F1C"/>
+          <stop offset="100%" stop-color="#050811"/>
+        </linearGradient>
+        <radialGradient id="p1_glow" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#1C69D4" stop-opacity="0.42"/>
+          <stop offset="60%" stop-color="#00D2FF" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="p1_ring" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="55%" stop-color="#22A6F2"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <linearGradient id="p1_istem" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="45%" stop-color="#DDF4FF"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+        <filter id="p1_blur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p1_bg)"/>
+      <rect width="1024" height="1024" fill="url(#p1_glow)"/>
+      <!-- Dezenter innerer Cockpit-Ring -->
+      <circle cx="512" cy="524" r="356" fill="none" stroke="#1E2D4A" stroke-width="26" stroke-dasharray="6 18" opacity="0.65"/>
+      <!-- Leuchtender 270° eDrive-Bogen (Glow + scharfe Spur) -->
+      <path d="M 260 776 A 356 356 0 1 1 764 776" fill="none" stroke="url(#p1_ring)" stroke-width="54" stroke-linecap="round" filter="url(#p1_blur)" opacity="0.55"/>
+      <path d="M 260 776 A 356 356 0 1 1 764 776" fill="none" stroke="url(#p1_ring)" stroke-width="44" stroke-linecap="round"/>
+      <!-- Markanter i-Schaft (leicht dynamisch angeschrägt) -->
+      <path d="M 468 450 L 584 426 L 548 742 L 432 742 Z" rx="24" fill="url(#p1_istem)"/>
+      <!-- Blitz-Punkt über dem i -->
+      <path d="M 556 232 L 484 338 L 538 338 L 512 414 L 606 298 L 548 298 Z" fill="#40D6C4" filter="url(#p1_blur)" opacity="0.7"/>
+      <path d="M 556 232 L 484 338 L 538 338 L 512 414 L 606 298 L 548 298 Z" fill="#FFFFFF"/>
+      <!-- Untere Status-Punkte -->
+      <circle cx="512" cy="836" r="14" fill="#40D6C4"/>
+    </svg>

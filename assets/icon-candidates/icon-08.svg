@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+      <defs>
+        <linearGradient id="p8_bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0F172A"/>
+          <stop offset="100%" stop-color="#060911"/>
+        </linearGradient>
+        <linearGradient id="p8_b1" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0D47A1"/>
+          <stop offset="100%" stop-color="#1E88E5"/>
+        </linearGradient>
+        <linearGradient id="p8_b2" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1C69D4"/>
+          <stop offset="100%" stop-color="#40D6C4"/>
+        </linearGradient>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#p8_bg)"/>
+      <!-- Zwei parallele Elektro-Blades (bewusst nur 2 Streifen in Blau/Türkis, kein 3er M-Streifen!) -->
+      <polygon points="168,790 318,250 434,250 284,790" fill="url(#p8_b1)"/>
+      <polygon points="334,790 484,250 600,250 450,790" fill="url(#p8_b2)"/>
+      <!-- Kursives weißes "i" rechts daneben -->
+      <polygon points="576,790 676,430 806,430 706,790" fill="#FFFFFF"/>
+      <!-- Blitzförmiger i-Punkt -->
+      <polygon points="738,230 674,334 734,334 708,402 806,294 744,294" fill="#40D6C4"/>
+    </svg>

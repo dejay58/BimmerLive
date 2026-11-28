@@ -5,9 +5,12 @@
   },
   "build": {
     "preview": {
-      "distribution": "store",
+      "distribution": "internal",
       "credentialsSource": "local",
       "channel": "preview",
+      "android": {
+        "buildType": "apk"
+      },
       "ios": {
         "buildConfiguration": "Release"
       }

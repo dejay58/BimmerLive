@@ -77,6 +77,14 @@ export class OBDEngine {
    */
   debugLogging = false;
 
+  /**
+   * Schnell-Update (Test-Feature): Wenn aktiv, werden Prioritäts-Signale
+   * (Geschwindigkeit, SOC) mehrfach pro Zyklus abgefragt – ihre
+   * Aktualisierungsrate erhöht sich, der Gesamtzyklus wird dafür länger.
+   * Standardmäßig AUS. Kann später entfernt werden.
+   */
+  fastUpdateEnabled = false;
+
   /** Aktiver Daten-Tab (0=Car, 1=Battery, 2=Charger). */
   currentTab = 0;
 
@@ -214,6 +222,49 @@ export class OBDEngine {
     }
   }
 
+  /** Schnell-Update dauerhaft ein-/ausschalten (persistiert in App-Daten). */
+  async setFastUpdateEnabled(enabled: boolean): Promise<void> {
+    this.fastUpdateEnabled = enabled;
+    await this.persistFastUpdate();
+    this.notify();
+  }
+
+  private async loadFastUpdate(): Promise<void> {
+    try {
+      const fs = await import('expo-file-system/legacy');
+      if (!fs.documentDirectory) return;
+      const path = fs.documentDirectory + 'bimmerlive-fast-update.json';
+      const info = await fs.getInfoAsync(path);
+      if (info.exists) {
+        const raw = await fs.readAsStringAsync(path);
+        try {
+          const parsed = JSON.parse(raw) as { enabled?: boolean };
+          if (typeof parsed.enabled === 'boolean') {
+            this.fastUpdateEnabled = parsed.enabled;
+          }
+        } catch {
+          // beschädigte Datei ignorieren
+        }
+      }
+    } catch {
+      // Persistenz ist optional – bei Fehler bleibt der Standardwert
+    }
+  }
+
+  private async persistFastUpdate(): Promise<void> {
+    try {
+      const fs = await import('expo-file-system/legacy');
+      if (!fs.documentDirectory) return;
+      const path = fs.documentDirectory + 'bimmerlive-fast-update.json';
+      await fs.writeAsStringAsync(
+        path,
+        JSON.stringify({ enabled: this.fastUpdateEnabled })
+      );
+    } catch {
+      // Schreibfehler ignorieren
+    }
+  }
+
   // ── Basis-Sequenzen (AT-Befehle / OBD-Requests) ───────────────────────
   private static initSequence: string[] = [
     'ATD',
@@ -311,7 +362,7 @@ export class OBDEngine {
     // 0 = Car
     [
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
-      '22 D1 07', '22 D1 12', '22 D1 13', '22 D1 14', '22 D1 07',
+      '22 D1 07', '22 D1 12', '22 D1 13', '22 D1 07',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
       '22 E5 CE', '22 E5 C7', '22 E5 4D', '22 E5 61', '22 E5 53', '22 DD C0',
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
@@ -412,6 +463,7 @@ export class OBDEngine {
     this.bluetooth = bluetooth;
     signalHistoryStore.attachSignalStore(store);
     void this.loadDebugLogging();
+    void this.loadFastUpdate();
 
     bluetooth.onConnectionChanged = (stateCode) => {
       this.handleConnectionChange(stateCode);
@@ -875,7 +927,9 @@ export class OBDEngine {
     }
 
     if (inlineInsertions.size === 0 && appendedBlocks.length === 0) {
-      return base;
+      return this.fastUpdateEnabled
+        ? this.appendFastUpdateBlocks(base)
+        : base;
     }
 
     const merged: string[] = [];
@@ -887,7 +941,28 @@ export class OBDEngine {
       }
     }
     merged.push(...appendedBlocks);
-    return merged;
+    return this.fastUpdateEnabled
+      ? this.appendFastUpdateBlocks(merged)
+      : merged;
+  }
+
+  /**
+   * Schnell-Update (Test-Feature): Prioritäts-Signale mehrfach pro Zyklus
+   * abfragen, um ihre Aktualisierungsrate zu erhöhen. Jeder Zusatz-Block
+   * enthält die vollständige ECU-Adressierung (ATCRA/ATCEA/FCS).
+   */
+  private appendFastUpdateBlocks(cycle: string[]): string[] {
+    const kaddr = this.kombiAddress;
+    const gen5 = this.isGen5();
+
+    const speedBlock = [...ecuSwitchCommands(kaddr), '22 D1 07'];
+    const socBlock = [
+      ...ecuSwitchCommands('607'),
+      gen5 ? '22 E5 CE' : '22 DD BC',
+    ];
+
+    // Geschwindigkeit (Kombi) 2× zusätzlich, SOC (607) 1× zusätzlich
+    return [...cycle, ...speedBlock, ...speedBlock, ...socBlock];
   }
 
   /** Optionale Telemetrie-PIDs dürfen bei NO DATA / 7F xx xx niemals den Hauptzyklus abbrechen. */

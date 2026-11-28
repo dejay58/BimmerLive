@@ -27,6 +27,7 @@ import {
   useDashboardSnapshot,
   useDebugLogging,
   useDetectedHvacSource,
+  useFastUpdateEnabled,
   useFtpUploader,
   useOtaSnapshot,
   useTelemetrySnapshot,
@@ -124,6 +125,7 @@ export function SettingsScreen({
   const btDetectedProfile = useBluetoothDetectedProfile();
   const telemetry = useTelemetrySnapshot();
   const debugLogging = useDebugLogging();
+  const fastUpdateEnabled = useFastUpdateEnabled();
   const ftp = useFtpUploader();
   const hvac = dashSnap.hvacConfig;
 
@@ -701,6 +703,15 @@ export function SettingsScreen({
             />
           </View>
 
+          <View style={styles.toggleRow}>
+            <Text style={styles.cardText}>Schnell-Update für Live-Werte (Test)</Text>
+            <Switch
+              value={fastUpdateEnabled}
+              onValueChange={(v) => void obdEngine.setFastUpdateEnabled(v)}
+              trackColor={{ false: AppTheme.divider, true: AppTheme.accent }}
+            />
+          </View>
+
           <Text style={styles.cardText}>Tester-Name / Fahrzeug:</Text>
           <TextInput
             style={styles.uuidInput}
@@ -747,7 +758,7 @@ export function SettingsScreen({
           ) : null}
 
           <Text style={styles.hintText}>
-            Überträgt Live-Signale, erkannte BLE-GATT-Profile, Steuergeräte-Antworten und Fehlerprotokolle (inkl. Offline-Puffer bei fehlendem Empfang) an den Diagnose-Server. Der Debug-Schalter protokolliert zusätzlich alle gesendeten und empfangenen Frames im Log-Tab (zur Fehleranalyse – melde die Raw-Hex-Werte nach Bedarf).
+            Überträgt Live-Signale, erkannte BLE-GATT-Profile, Steuergeräte-Antworten und Fehlerprotokolle (inkl. Offline-Puffer bei fehlendem Empfang) an den Diagnose-Server. Der Debug-Schalter protokolliert zusätzlich alle gesendeten und empfangenen Frames im Log-Tab (zur Fehleranalyse – melde die Raw-Hex-Werte nach Bedarf). Das Schnell-Update erhöht die Abfragerate von Geschwindigkeit und SOC (Test-Feature, erhöht die Zyklusdauer).
           </Text>
         </View>
       </View>

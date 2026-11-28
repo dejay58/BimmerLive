@@ -77,6 +77,15 @@ export function useDebugLogging(): boolean {
   );
 }
 
+/** Liefert den Schnell-Update-Status der Engine reaktiv. */
+export function useFastUpdateEnabled(): boolean {
+  return useSyncExternalStore(
+    (cb) => obdEngine.subscribe(cb),
+    () => obdEngine.fastUpdateEnabled,
+    () => obdEngine.fastUpdateEnabled
+  );
+}
+
 /** Liefert den FTP-Uploader-Snapshot reaktiv. */
 export function useFtpUploader(): FtpUploaderSnapshot {
   return useSyncExternalStore(

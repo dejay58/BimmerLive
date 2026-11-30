@@ -55,6 +55,59 @@ export const DEFAULT_HVAC_CONFIG: HvacConfig = {
 };
 
 /**
+ * Temporäre Diagnose-Probe-Kacheln: jede feuert ein festes DID an einer festen
+ * CAN-Adresse ab und zeigt den Rohwert (Byte 0) an. Zweck: in einem Fahrversuch
+ * alle Kandidat-Quellen für Kompressor-Druck / Verdampfertemp gleichzeitig
+ * abfragen und erkennen, welche das ECU beantwortet (REST der Bytes geht via
+ * Debug-Log-Raw-Hex an den FTP-Server). Nach Identifizieren der wirken DIDs
+ * wieder entfernbar.
+ */
+export interface ProbeTile {
+  id: string; // Signal-ID, z. B. "probe_678_D8D9"
+  label: string; // Kachel-Label
+  request: string; // OBD-Request, z. B. "22 D8 D9"
+  address: string; // CAN-Adresse, z. B. "678"
+  unit: string; // Anzeigeeinheit
+  digits: number; // Nachkommastellen
+}
+
+export const PROBE_TILES: ProbeTile[] = [
+  // ── 678 IHKA (Klimasteuergerät) ────────────────────────────
+  { id: 'probe_678_D85C', label: 'Probe 678 D85C', request: '22 D8 5C', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8C5', label: 'Probe 678 D8C5', request: '22 D8 C5', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8D7', label: 'Probe 678 D8D7', request: '22 D8 D7', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8D8', label: 'Probe 678 D8D8', request: '22 D8 D8', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8D9', label: 'Probe 678 D8D9', request: '22 D8 D9', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DA', label: 'Probe 678 D8DA', request: '22 D8 DA', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DB', label: 'Probe 678 D8DB', request: '22 D8 DB', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DC', label: 'Probe 678 D8DC', request: '22 D8 DC', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DD', label: 'Probe 678 D8DD', request: '22 D8 DD', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DE', label: 'Probe 678 D8DE', request: '22 D8 DE', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DF', label: 'Probe 678 D8DF', request: '22 D8 DF', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D906', label: 'Probe 678 D906', request: '22 D9 06', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D92C', label: 'Probe 678 D92C', request: '22 D9 2C', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D930', label: 'Probe 678 D930', request: '22 D9 30', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D931', label: 'Probe 678 D931', request: '22 D9 31', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D96B', label: 'Probe 678 D96B', request: '22 D9 6B', address: '678', unit: 'raw', digits: 0 },
+  // ── 640 JBE (Drucksensor-Eingang) ─────────────────────────
+  { id: 'probe_640_D905', label: 'Probe 640 D905', request: '22 D9 05', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D906', label: 'Probe 640 D906', request: '22 D9 06', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D907', label: 'Probe 640 D907', request: '22 D9 07', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D920', label: 'Probe 640 D920', request: '22 D9 20', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D921', label: 'Probe 640 D921', request: '22 D9 21', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D922', label: 'Probe 640 D922', request: '22 D9 22', address: '640', unit: 'raw', digits: 0 },
+  // ── 660 KOMBI / ESP32-Gateway ──────────────────────────────
+  { id: 'probe_660_D113', label: 'Probe 660 D113', request: '22 D1 13', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D115', label: 'Probe 660 D115', request: '22 D1 15', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D116', label: 'Probe 660 D116', request: '22 D1 16', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D118', label: 'Probe 660 D118', request: '22 D1 18', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D119', label: 'Probe 660 D119', request: '22 D1 19', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D11A', label: 'Probe 660 D11A', request: '22 D1 1A', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D11B', label: 'Probe 660 D11B', request: '22 D1 1B', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D11C', label: 'Probe 660 D11C', request: '22 D1 1C', address: '660', unit: 'raw', digits: 0 },
+];
+
+/**
  * Vollständiger Katalog aller Dashboard-Kästchen.
  * Reihenfolge innerhalb eines defaultTab entspricht dem Werks-Layout.
  */
@@ -337,6 +390,19 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     defaultTab: 'charger',
     defaultSize: 'small',
   },
+
+  // ── Temporäre Diagnose-Probe-Kacheln (Klima-Korrektur) ─────
+  // Jede Kachel feuert ein festes DID ab und zeigt Byte 0 als Rohwert.
+  // Nach Identifizieren der wirken Klima-Quellen wieder entfernbar.
+  ...PROBE_TILES.map((p) => ({
+    id: p.id,
+    label: p.label,
+    unit: p.unit,
+    digits: p.digits,
+    kind: 'signal' as const,
+    defaultTab: 'car' as const,
+    defaultSize: 'small' as const,
+  })),
 ];
 
 const CATALOG_MAP: Record<string, CardCatalogItem> = {};
@@ -349,7 +415,7 @@ export function getCardCatalogItem(id: string): CardCatalogItem | undefined {
 }
 
 export function createDefaultPlacements(): CardPlacement[] {
-  return CARD_CATALOG.map((item) => ({
+  return CARD_CATALOG.filter((item) => !item.id.startsWith('probe_')).map((item) => ({
     id: item.id,
     tab: item.defaultTab,
     size: item.defaultSize,

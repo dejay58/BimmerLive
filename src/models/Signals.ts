@@ -1,4 +1,5 @@
 import type { EvapFormula, PressureFormula } from './DashboardLayout';
+import { PROBE_TILES } from './DashboardLayout';
 import { OBDSignal, OBDSignalAvailable, OBDSignalUnavailable } from './OBDSignal';
 
 function toInt16(hi: number, lo: number): number {
@@ -399,6 +400,20 @@ export const SignalRegistry: SignalDef[] = [
     tab: 'charger',
     decode: () => null, // String HH:mm → eigener Pfad in OBDEngine
   },
+
+  // ── Temporäre Diagnose-Probe-Signale (Klima-Korrektur) ──────
+  // Rohwert Byte 0 für quick-look: zeigt, ob das ECU das DID beantwortet
+  // und welchen ersten Wert es liefert. Vollständige Bytes via Debug-Log.
+  ...PROBE_TILES.map((p) => ({
+    id: p.id,
+    request: p.request,
+    address: p.address,
+    unit: p.unit,
+    digits: p.digits,
+    tab: 'car' as SignalTab,
+    decode: (d: number[]) =>
+      d.length >= 1 && d[0] < 0xff ? d[0] : null,
+  })),
 ];
 
 /** Schnellzugriff per Signal-ID. */

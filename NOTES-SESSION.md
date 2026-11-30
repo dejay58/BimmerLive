@@ -38,6 +38,30 @@
 - EAS-Build-Typ: `npx -y eas-cli@25.3.0 build --platform android --profile preview-android`
   (nach `npm ci`; ca. 8 min).
 
+## Klima-Korrektur – Innenraumtemp (GO 2026-11-30)
+
+**Root cause (verifiziert über OBDb BMW-i3-Signalset + Session-Log):**
+- Fahrzeug ist **gen3_4 (i3)**, NICHT Gen 5: `detectedPlatform: gen3_4`,
+  SME-E5-DIDs (607) alle mit Parse-Code 49 abgelehnt. `isGen5()` = false.
+- `22 D8 5C`@678 (IHKA) war in `addRequiredRequestsForCard()` **nur `if (gen5)`**
+  gepollt worden → auf i3 **nie abgerufen** → Innenraumtemp fiel auf KOMBI
+  `22 D1 13` (660), lieferte `0D 32` → **-33.5 °C** (falsch).
+- OBDb i3 Signalset bestätigt `I3_CABIN_T` = **678 / `22 D8 5C`, signed int8,
+  direkt °C** — Dekoder war schon vorhanden, nur gegatet.
+
+**Fix (Build 12, Commit b6ba2d7):**
+- `22 D8 5C`@678 jetzt **unabhängig von Plattform-Erkennung** pollen.
+- Neue `interiorFrom678Ok`-Flag; **678 ist autoritativ**, KOMBI 660 `22 D1 13`
+  nur Fallback, wenn 678 keinen Wert liefert. Flags in `beginInitSequence()` reset.
+- Kompiliert clean (tsc: nur bekannte Config-Warnungen TS5098/TS5107).
+
+**Noch offen (warte auf Raw-Hex / GO):**
+- **Verdampfertemp**: 678 `22 D8 D7` vom ECU mit `7F 22 31` abgelehnt;
+  660 `22 D1 16` OK (temp_div2_m40). OBDb-i3-Signalset hat **kein**
+  Verdampfer-DID → korrekte Quelle/Encoding auf i3 bedarf Raw-Hex-Probing.
+- **Kompressor-Druck (bar)**: i3-Signalset hat **kein** Druck-DID; 678 `22 D8 D9`
+  abgelehnt. Benötigt Raw-Hex-Probing von Kandidat-DIDs (z. B. 640 JBE, 678 D8xx).
+
 ## Aktueller Stand (2026-11-28)
 
 ### TestFlight Build 11 (COMPLETE, NICHT noch vom Nutzer getestet)

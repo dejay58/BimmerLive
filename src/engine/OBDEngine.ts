@@ -2,6 +2,7 @@ import {
   dashboardConfigStore,
   DashboardTab,
   HvacConfig,
+  PROBE_TILES,
   VehicleProfileMode,
 } from '../models/DashboardLayout';
 import { OBDSignal, OBDSignalUnavailable } from '../models/OBDSignal';
@@ -671,6 +672,15 @@ export class OBDEngine {
     const wantsEsp =
       hvac.mode === 'esp32' ||
       (hvac.mode === 'auto' && this.detectedHvacSource !== 'bmw_ihka');
+
+    // Temporäre Diagnose-Probe-Kacheln: jede feuert ihr festes DID ab.
+    if (cardId.startsWith('probe_')) {
+      const probe = PROBE_TILES.find((p) => p.id === cardId);
+      if (probe) {
+        add(probe.address, probe.request);
+      }
+      return;
+    }
 
     switch (cardId) {
       case 'speed':
@@ -1521,6 +1531,19 @@ export class OBDEngine {
         );
       }
       if (matchedCustom) return;
+    }
+
+    // 1b. Temporäre Diagnose-Probe-Kacheln: Rohwert Byte 0 speichern.
+    const probeTile = PROBE_TILES.find(
+      (p) =>
+        p.address.toUpperCase() === addr && p.request.toUpperCase() === cmd
+    );
+    if (probeTile) {
+      if (this.parseError === 0 && this.receiveData.length >= 1) {
+        const raw = this.receiveData[0] & 0xff;
+        this.store.setSignal(probeTile.id, { value: raw, status: 1 });
+      }
+      return;
     }
 
     // 2. BMW i3 / MINI SE / F+G-Reihe IHKA Klimasteuergerät (678)

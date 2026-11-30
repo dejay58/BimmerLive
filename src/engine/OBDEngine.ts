@@ -38,6 +38,9 @@ function decodeAscii(bytes: number[]): string {
   return out;
 }
 
+/** Diagnose-Probe: max. DIDs pro Cycle (Rotation über PROBE_TILES). */
+const PROBE_BATCH = 8;
+
 /** Erzeugt die 5 ISO-TP Extended-Addressing-Befehle für eine 3-stellige BMW CAN-Adresse (z. B. "678" → EA "78"). */
 function ecuSwitchCommands(address: string): string[] {
   const clean = address.trim().toUpperCase();
@@ -673,11 +676,20 @@ export class OBDEngine {
       hvac.mode === 'esp32' ||
       (hvac.mode === 'auto' && this.detectedHvacSource !== 'bmw_ihka');
 
-    // Temporäre Diagnose-Probe-Kacheln: jede feuert ihr festes DID ab.
+    // Temporäre Diagnose-Probe-Kacheln: rotierend abgeschossen.
+    // Nur PROBE_BATCH DIDs pro Cycle, damit die Cycle-Zeit nicht explodiert.
+    // Alle ~5 Zyklen sind alle Probe-DIDs abgefeuert.
     if (cardId.startsWith('probe_')) {
-      const probe = PROBE_TILES.find((p) => p.id === cardId);
-      if (probe) {
-        add(probe.address, probe.request);
+      const idx = PROBE_TILES.findIndex((p) => p.id === cardId);
+      if (idx >= 0) {
+        const batchStart =
+          (this.cycleCounter * PROBE_BATCH) % PROBE_TILES.length;
+        const inBatch =
+          idx >= batchStart && idx < batchStart + PROBE_BATCH;
+        if (inBatch) {
+          const probe = PROBE_TILES[idx];
+          add(probe.address, probe.request);
+        }
       }
       return;
     }

@@ -113,6 +113,12 @@ function DevicePicker({
     onClose();
   };
 
+  // Adapter-Gedächtnis anzeigen
+  const preferred = bluetoothManager.preferredAdapter;
+  const handleForget = async () => {
+    await bluetoothManager.clearPreferredAdapter();
+  };
+
   return (
     <Modal
       visible={visible}
@@ -161,6 +167,20 @@ function DevicePicker({
               </Text>
             </Pressable>
 
+            {preferred ? (
+              <Pressable style={styles.forgetCard} onPress={() => void handleForget()}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.forgetTitle}>
+                    ✓ gemerkt: {preferred.name ?? preferred.id.slice(0, 8)}
+                  </Text>
+                  <Text style={styles.forgetSub}>
+                    Beim nächsten Start verbindet die App sich automatisch.
+                  </Text>
+                </View>
+                <Text style={styles.forgetText}>Vergessen</Text>
+              </Pressable>
+            ) : null}
+
             {peripherals.length === 0 ? (
               <Text style={styles.emptyText}>
                 {scanning
@@ -174,7 +194,9 @@ function DevicePicker({
                   style={styles.deviceRow}
                   onPress={() => handleConnect(p.id)}
                 >
-                  <Text style={styles.deviceIcon}>◉</Text>
+                  <Text style={styles.deviceIcon}>
+                    {preferred && p.id === preferred.id ? '★' : '◉'}
+                  </Text>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.deviceName}>
                       {p.name ?? 'Unbekanntes Gerät'}
@@ -182,6 +204,9 @@ function DevicePicker({
                     <View style={styles.deviceMetaRow}>
                       {p.adapterHint ? (
                         <Text style={styles.deviceHintBadge}>{p.adapterHint}</Text>
+                      ) : null}
+                      {preferred && p.id === preferred.id ? (
+                        <Text style={styles.rememberedBadge}>gemerkt</Text>
                       ) : null}
                       <Text style={styles.deviceId}>{p.id.slice(0, 8)}</Text>
                     </View>
@@ -235,6 +260,14 @@ function DashboardShell() {
       });
     }
   }, [pageWidth, subScreen]);
+
+  // Auto-Connect: wenn ein Adapter im Gedächtnis liegt, nach App-Start
+  // automatisch suchen und verbinden (ohne manuelle Auswahl).
+  useEffect(() => {
+    if (connectState === ConnectState.NotConnected) {
+      void bluetoothManager.autoConnectToPreferred();
+    }
+  }, [connectState]);
 
   // Automatische OTA-Update-Prüfung, Verlaufs-Aufzeichnung & Diagnose-Logger nach dem App-Start
   useEffect(() => {
@@ -799,5 +832,41 @@ const styles = StyleSheet.create({
     color: AppTheme.accent,
     fontSize: 13,
     fontWeight: '600',
+  },
+  forgetCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: 'rgba(64, 214, 196, 0.12)',
+    borderRadius: 12,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(64, 214, 196, 0.35)',
+  },
+  forgetTitle: {
+    color: AppTheme.accent,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  forgetSub: {
+    color: AppTheme.foregroundDim,
+    fontSize: 11,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  forgetText: {
+    color: AppTheme.orange,
+    fontSize: 13,
+    fontWeight: '700',
+    flexShrink: 0,
+  },
+  rememberedBadge: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: AppTheme.background,
+    backgroundColor: AppTheme.accent,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
 });

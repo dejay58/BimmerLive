@@ -1,4 +1,6 @@
 export { bluetoothManager, BluetoothManager, BluetoothConstants } from './BluetoothManager';
+export { AdapterPreferences } from './AdapterPreferences';
+export type { AdapterPreference } from './AdapterPreferences';
 export { obdEngine, signalStore, OBDEngine, ConnectState } from './OBDEngine';
 export { otaUpdateManager } from './OtaUpdateManager';
 export { signalHistoryStore } from './SignalHistoryStore';

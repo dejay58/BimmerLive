@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import {
+  AdapterPreferences,
   BluetoothConstants,
   bluetoothManager,
   ConnectState,
@@ -151,6 +152,27 @@ export function SettingsScreen({
   const [serviceUuid, setServiceUuid] = useState(BluetoothConstants.serviceUuid);
   const [writeUuid, setWriteUuid] = useState(BluetoothConstants.writeCharacteristicUuid);
   const [notifyUuid, setNotifyUuid] = useState(BluetoothConstants.notifyCharacteristicUuid);
+  const [autoConnect, setAutoConnect] = useState(true);
+  const [autoConnectLoaded, setAutoConnectLoaded] = useState(false);
+  const [hasStoredAdapter, setHasStoredAdapter] = useState(false);
+
+  // Adapter-Gedächtnis & Auto-Connect-Einstellung laden
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const pref = await bluetoothManager.loadPreferredAdapter();
+      const enabled = await AdapterPreferences.isAutoConnectEnabled();
+      if (!active) return;
+      if (pref) {
+        setHasStoredAdapter(true);
+      }
+      setAutoConnect(enabled);
+      setAutoConnectLoaded(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
   const [savedUuid, setSavedUuid] = useState(false);
 
   // Lokaler Edit-Puffer für Custom-HVAC-PIDs
@@ -594,6 +616,52 @@ export function SettingsScreen({
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>OBD-ADAPTER (BLUETOOTH LE)</Text>
         <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardText}>
+                Automatisch verbinden (Adapter-Gedächtnis)
+              </Text>
+              <Text style={styles.hintText}>
+                Der einmal gewählte Adapter wird gespeichert. Beim nächsten
+                App-Start verbindet sich die App automatisch, sobald der
+                Adapter in Reichweite ist.
+              </Text>
+            </View>
+            <Switch
+              value={autoConnect}
+              onValueChange={async (v) => {
+                setAutoConnect(v);
+                await AdapterPreferences.setAutoConnectEnabled(v);
+              }}
+              trackColor={{ false: AppTheme.divider, true: AppTheme.accent }}
+            />
+          </View>
+
+          {autoConnectLoaded && hasStoredAdapter ? (
+            <Pressable
+              style={styles.forgetRow}
+              onPress={() => {
+                Alert.alert(
+                  'Adapter-Gedächtnis entfernen?',
+                  'Beim nächsten Start muss der Adapter dann erneut gewählt werden.',
+                  [
+                    {
+                      text: 'Entfernen',
+                      style: 'destructive',
+                      onPress: async () => {
+                        await bluetoothManager.clearPreferredAdapter();
+                        setHasStoredAdapter(false);
+                      },
+                    },
+                    { text: 'Abbrechen', style: 'cancel' },
+                  ]
+                );
+              }}
+            >
+              <Text style={styles.forgetText}>Adapter-Gedächtnis entfernen</Text>
+            </Pressable>
+          ) : null}
+
           <Text style={styles.cardText}>Adapter-Erkennung:</Text>
           <View style={styles.modeGrid}>
             <Pressable
@@ -959,6 +1027,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  forgetRow: {
+    marginTop: spacing.sm,
+    paddingVertical: spacing.sm,
+    alignItems: 'center',
+  },
+  forgetText: {
+    color: AppTheme.orange,
+    fontSize: 13,
+    fontWeight: '600',
   },
   modeGrid: {
     flexDirection: 'row',

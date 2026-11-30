@@ -6,6 +6,7 @@ import type {
   Service,
   Subscription,
 } from 'expo-ble-kit';
+import { AdapterPreferences, type AdapterPreference } from './AdapterPreferences';
 import { telemetryLogger } from './TelemetryLogger';
 
 export type BluetoothAdapterMode = 'auto' | 'manual';
@@ -332,6 +333,11 @@ export class BluetoothManager {
   /** Zuletzt erkannter GATT-Adaptertyp (z. B. „OBDLink / Vgate (FFF0)" oder „ESP32 Interface"). */
   detectedProfileLabel: string | null = null;
 
+  /** Adapter-Gedächtnis: der einmal gewählte Adapter wird persistiert. */
+  preferredAdapter: AdapterPreference | null = null;
+  private preferredLoaded = false;
+  private autoConnectTimer: ReturnType<typeof setTimeout> | null = null;
+
   /** Wird aufgerufen, wenn das Interface Daten (AT-Antwort) sendet. */
   onDataReceived: ((data: Uint8Array) => void) | null = null;
   /** Wird aufgerufen, wenn die Verbindung verändert wird (0=getrennt, 1=verbunden). */
@@ -380,6 +386,116 @@ export class BluetoothManager {
   setAdapterMode(mode: BluetoothAdapterMode): void {
     BluetoothConstants.adapterMode = mode;
     this.emit();
+  }
+
+  /** Lädt das gespeicherte Adapter-Gedächtnis (einmalig pro App-Start). */
+  async loadPreferredAdapter(): Promise<AdapterPreference | null> {
+    if (this.preferredLoaded) {
+      return this.preferredAdapter;
+    }
+    this.preferredAdapter = await AdapterPreferences.load();
+    this.preferredLoaded = true;
+    this.emit();
+    return this.preferredAdapter;
+  }
+
+  /** Speichert den erfolgreich verbundenen Adapter als neuen Standard. */
+  private async savePreferredAdapter(): Promise<void> {
+    if (!this.device) return;
+    const pref: AdapterPreference = {
+      id: this.device.id,
+      name: this.device.name ?? null,
+      adapterHint: this.detectedProfileLabel,
+      savedAt: Date.now(),
+    };
+    this.preferredAdapter = pref;
+    this.preferredLoaded = true;
+    await AdapterPreferences.save(pref);
+  }
+
+  /** Vergisst den gespeicherten Adapter. */
+  async clearPreferredAdapter(): Promise<void> {
+    this.preferredAdapter = null;
+    this.preferredLoaded = true;
+    await AdapterPreferences.clear();
+    this.emit();
+  }
+
+  /**
+   * Auto-Connect: nach App-Start (oder Rückkehr in den Vordergrund) prüft die
+   * App, ob ein Adapter im Gedächtnis liegt. Ist einer gespeichert, wird nach
+   * BT-Permission automatisch gesucht und der gespeicherte Adapter verbunden –
+   * ohne dass der Nutzer die Auswahl öffnen muss.
+   */
+  async autoConnectToPreferred(): Promise<void> {
+    this.stopAutoConnectTimer();
+
+    const pref = await this.loadPreferredAdapter();
+    if (!pref) {
+      return; // Kein gespeicherter Adapter – kein Auto-Connect möglich
+    }
+    const autoEnabled = await AdapterPreferences.isAutoConnectEnabled();
+    if (!autoEnabled) {
+      return;
+    }
+
+    if (this.state === 'connected' || this.state === 'connecting') {
+      return; // bereits verbunden / verbunden wird
+    }
+
+    const granted = await this.requestPermissions();
+    if (!granted) {
+      return;
+    }
+
+    this.notifyState('scanning');
+    await this.startScanning();
+
+    // Den gespeicherten Adapter absuchen: solange scannen, bis er gefunden
+    // wird oder das Zeitlimit (60 s) ohne Erfolg abgelaufen ist.
+    this.autoConnectTimer = setTimeout(() => {
+      void this.pollForPreferredAdapter(pref.id, 0);
+    }, 1000);
+  }
+
+  private async pollForPreferredAdapter(
+    preferredId: string,
+    attempts: number
+  ): Promise<void> {
+    if (this.state === 'connected' || this.state === 'connecting') {
+      this.stopScanning();
+      return;
+    }
+
+    const found = this.foundPeripherals.find((p) => p.id === preferredId);
+    if (found) {
+      this.stopScanning();
+      telemetryLogger.recordBleEvent(
+        `Auto-Connect: gespeicherter Adapter "${found.name ?? preferredId.slice(0, 8)}" erkannt - Verbindung wird aufgebaut`,
+        undefined,
+        'info'
+      );
+      await this.connect(preferredId);
+      return;
+    }
+
+    if (attempts >= 60) {
+      // 60 Sekunden ohne Treffer: Scan beenden, normale manuelle Auswahl bleibt
+      this.stopScanning();
+      this.notifyState('idle');
+      return;
+    }
+
+    this.autoConnectTimer = setTimeout(() => {
+      void this.pollForPreferredAdapter(preferredId, attempts + 1);
+    }, 1000);
+  }
+
+  private stopAutoConnectTimer(): void {
+    if (this.autoConnectTimer) {
+      clearTimeout(this.autoConnectTimer);
+      this.autoConnectTimer = null;
+    }
   }
 
   private notifyState(state: BluetoothState): void {
@@ -662,6 +778,7 @@ export class BluetoothManager {
       // 5. Erst jetzt als verbunden melden -> startet OBDEngine.beginInitSequence()
       this.notifyState('connected');
       this.onConnectionChanged?.(1);
+      await this.savePreferredAdapter();
     } catch (err) {
       this.lastError =
         err instanceof Error ? err.message : 'Verbindung fehlgeschlagen.';
@@ -677,6 +794,7 @@ export class BluetoothManager {
   }
 
   private async cleanupConnection(): Promise<void> {
+    this.stopAutoConnectTimer();
     try {
       this.notifySubscription?.remove();
     } catch {

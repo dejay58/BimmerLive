@@ -34,6 +34,7 @@
     },
     "plugins": [
       "expo-updates",
+      "@react-native-async-storage/async-storage",
       [
         "expo-ble-kit",
         {

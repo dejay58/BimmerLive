@@ -1,8 +1,53 @@
 # Sitzungsnotizen – BimmerLive (electrified-live)
 
-## Aktueller Stand (2026-11-27)
+## 2026-11-28: Root-cause "Maximum update depth exceeded" – NICHT Build 11!
 
-### TestFlight Build 10 (COMPLETE)
+**Die crashenden TestFlight-Sessions laufen auf BUILD 10, nicht auf Build 11.**
+
+- Telemetrie (ki.dronepix.at/Bimmerlive) rapportert `appInfo.updateId` = erste 8
+  Zeichen der laufenden Bundle-ID:
+  - crashende Sessions (19:47, 19:56 UTC, Mario iPhone 16 Pro): **`cd9eaf0f`**
+  - Build 10 IPA embedded manifest: `{"id":"cd9eaf0f-70ab-497f-b6ce-83261bc9eedc"}` ✔
+  - Build 11 IPA embedded manifest: `{"id":"ce91f829-360e-4f92-bdf9-c9ad074a36df"}`
+- Build 11 fertig **19:55 UTC**; crashende Sessions 19:47/19:56 UTC → Build 11
+  **nie getestet**; Nutzer hat Build 10 (ohne FTP-Fix) getestet.
+- Der FTP-Snapshot-Fix (gecachtes `this.snapshot`, nur in `emit()` neu gebaut,
+  `getSnapshot()` liefert das缓存 Objekt) ist in Build 11 enthalten.
+- Fehlerstack immer `SettingsScreen` → einziger object-returning `getSnapshot`
+  unter SettingsScreens Hooks war `useFtpUploader()` (neues Objekt pro Call =
+  garantierte Endlosschleife in `useSyncExternalStore`). Alle anderen Hooks/Stores
+  geauditet: primitive Werte oder gecachte Snapshots, keine Loops gefunden.
+- **Maßnahme:** Nutzer bitten, in TestFlight **Build 11 (buildNumber 11)** zu
+  installieren und zu bestätigen. Kein neuer Code nötig.
+- IPA Build 11: https://expo.dev/artifacts/eas/ymKs8mAkLzZ1NxmqHxekDM-AsSSBr8I8OCDya5hlq6E.ipa
+
+## Android-Version – STANDING REQUIREMENT (GO 2026-11-28: "Ja pflege sie weiter")
+
+- Android wird **weiter gepflegt**: zukünftige Builds/Verträge immer **iOS + Android** parallel.
+- Android-Build erfolgreich (Machbarkeit geprüft): Build `f40dcc69-4008-4e7f-9547-0f3fb6e52ec0`,
+  APK https://expo.dev/artifacts/eas/3dtjdE8avlk_eTPIYc3Syfqt-3CHxQYzIbOlQ0vheMo.apk
+  (internal, Commit a82cba4 – identisch mit iOS Build 11, FTP-Fix enthalten).
+- Install-Link/QR: https://expo.dev/accounts/dejay58/projects/electrified-live/builds/f40dcc69-4008-4e7f-9547-0f3fb6e52ec0
+- Signatur: `credentials/electrified-live-android.keystore` (JKS, Alias `electrified`,
+  Pass `electrified2026`), Profil `preview-android` (internal APK).
+- Package `at.dronepix.electrifiedlive`; Plattform-Code vollständig cross-platform.
+- Play Store: NICHT beauftragt – nur interne APK-Verteilung. Play-Store-Publishing
+  wäre ein eigenes Vorhaben (Play-Console-Account + Play-Signing-Keystore + Review).
+- Auf Android-Geräten noch zu prüfen: BLE-Adapter-Erkennung (ESP32/OBD2-BLE),
+  FTP-Upload unter Android-Battery-Optimierung.
+- EAS-Build-Typ: `npx -y eas-cli@25.3.0 build --platform android --profile preview-android`
+  (nach `npm ci`; ca. 8 min).
+
+## Aktueller Stand (2026-11-28)
+
+### TestFlight Build 11 (COMPLETE, NICHT noch vom Nutzer getestet)
+- Build `9b0021ac-414c-404e-a491-505c96b774c2`, **Build number 11**, App 1.0.0
+- Commit `a82cba4` – Fix: Maximum update depth exceeded (FTP-Snapshot cache)
+- IPA: https://expo.dev/artifacts/eas/ymKs8mAkLzZ1NxmqHxekDM-AsSSBr8I8OCDya5hlq6E.ipa
+- Submitted OK → https://appstoreconnect.apple.com/apps/6839994654/testflight/ios
+- embedded updateId: `ce91f829-360e-4f92-bdf9-c9ad074a36df`
+
+### TestFlight Build 10 (COMPLETE, von Nutzer getestet – CRASH)
 - Build `d84a4b5b-138c-450a-8618-fd5b9a662fdd`, **Build number 10**, App 1.0.0
 - IPA: https://expo.dev/artifacts/eas/Uw3iVEZ4FCOQuw6WvjKwcOpUU_QNHSuMgj0peCzOf_E.ipa
 - **Submitted OK** → https://appstoreconnect.apple.com/apps/6839994654/testflight/ios

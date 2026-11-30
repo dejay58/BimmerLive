@@ -124,6 +124,7 @@ export class OBDEngine {
   private optionalPidFails = new Map<string, number>();
   private cycleCounter = 0;
   private interiorFrom660Ok = false;
+  private interiorFrom678Ok = false;
   private directAuxPowerOk = false;
   private directCompStateOk = false;
   private loggedOptionalSkips = new Set<string>();
@@ -679,11 +680,12 @@ export class OBDEngine {
         add(kaddr, '22 D1 12');
         break;
       case 'interiorTemp':
+        // KOMBI-Quelle (ESP32-Gateway). Wert kann auf einigen Fahrzeugen falsch/unbelegt sein.
         addOptional(kaddr, '22 D1 13');
-        // Gen 5: IHKA 678 / 22 D8 5C liefert zuverlässig die Kabinentemperatur
-        if (gen5) {
-          addOptional('678', '22 D8 5C');
-        }
+        // IHKA 678 / 22 D8 5C = Kabinentemperatur (signed int8, direkt °C) – autoritativ
+        // laut OBDb BMW-i3-Signalset (I3_CABIN_T). Unabhängig von der Plattform-Erkennung pollen,
+        // da auch gen3_4-Fahrzeuge (i3) diese DID beantworten.
+        addOptional('678', '22 D8 5C');
         break;
       case 'motorTemp':
         if (gen5) {
@@ -1030,6 +1032,7 @@ export class OBDEngine {
     this.receiveBuffer = [];
     this.usesPromptDelimiter = null;
     this.interiorFrom660Ok = false;
+    this.interiorFrom678Ok = false;
     this.resetHvacProbeState();
     this.cycleCounter = 0;
     this.phase = 'init';
@@ -1630,6 +1633,7 @@ export class OBDEngine {
           if (this.parseError === 0 && this.receiveData.length >= 1) {
             const raw = this.receiveData[0] & 0xff;
             const signed = raw >= 0x80 ? raw - 0x100 : raw;
+            this.interiorFrom678Ok = true;
             this.store.setSignal('interiorTemp', { value: signed, status: 1 });
           }
           break;
@@ -1919,11 +1923,14 @@ export class OBDEngine {
         case '22 D1 13':
           if (this.parseError === 0 && this.receiveData.length >= 1) {
             this.interiorFrom660Ok = true;
-            this.store.setSignal('interiorTemp', {
-              value: this.receiveData[0] / 2.0 - 40.0,
-              status: 1,
-            });
-          } else if (this.interiorFrom660Ok) {
+            // 678 / 22 D8 5C ist autoritativ – nur verwenden, wenn 678 keinen Wert liefert
+            if (!this.interiorFrom678Ok) {
+              this.store.setSignal('interiorTemp', {
+                value: this.receiveData[0] / 2.0 - 40.0,
+                status: 1,
+              });
+            }
+          } else if (this.interiorFrom660Ok && !this.interiorFrom678Ok) {
             this.store.setSignal('interiorTemp', OBDSignalUnavailable);
           }
           break;

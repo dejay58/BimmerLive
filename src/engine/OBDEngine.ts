@@ -676,10 +676,13 @@ export class OBDEngine {
       hvac.mode === 'esp32' ||
       (hvac.mode === 'auto' && this.detectedHvacSource !== 'bmw_ihka');
 
-    // Temporäre Diagnose-Probe-Kacheln: rotierend abgeschossen.
-    // Nur PROBE_BATCH DIDs pro Cycle, damit die Cycle-Zeit nicht explodiert.
-    // Alle ~5 Zyklen sind alle Probe-DIDs abgefeuert.
+    // Temporäre Diagnose-Probe-Kacheln: nur alle 10 Zyklen (Probe-Lane),
+    // damit die Haupt-Cycle (Dashboard-Daten) nicht durch die Probe-Requests
+    // verlangsamt wird. PROBE_BATCH DIDs pro Probe-Lane, Rotation über alle.
     if (cardId.startsWith('probe_')) {
+      if (this.cycleCounter % 10 !== 0) {
+        return;
+      }
       const idx = PROBE_TILES.findIndex((p) => p.id === cardId);
       if (idx >= 0) {
         const batchStart =

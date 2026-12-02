@@ -20,7 +20,8 @@
 
 | Build | Datum | Was | iOS-Build-ID | Android-Build-ID | iOS-Submit |
 |---|---|---|---|---|---|
-| **22** | 2026-12-02 | 640+61A Broad-Scan ( wurde durch fokussiertes Set ersetzt, siehe §5) | `1b9e5848-b84c-4d40-98dc-a3c2cb8f71a2` | `3ad34e33-02fc-4d59-a12e-0e2e0229570f` | Server-Fehler (Service Unavailable) |
+| **23** | 2026-12-02 | **Fokussierte 18-Probe-Strategie** (Druck+Evap auf 678/640/61A, Innen+Kompressor Referenz) | `e350e138-2101-4d66-97d8-13fc789cd622` | `75db5f9b-ec45-4349-aa3c-f7f7480c98c6` | `0c737c45-f803-42e3-ac98-ef5803013fff` |
+| 22 | 2026-12-02 | 640+61A Broad-Scan (176 Probes, durch fokussiertes Set ersetzt) | `1b9e5848-b84c-4d40-98dc-a3c2cb8f71a2` | `3ad34e33-02fc-4d59-a12e-0e2e0229570f` | Server-Fehler (Service Unavailable) |
 | 21 | 2026-12-02 | 678-IHKA Broad-Scan D8C0-D8E0+D900-D91F | `21061a91-...` | `9cfabe7d-...` | `89267749-...` |
 | 20 | 2026-12-02 | Ladestrom signiert dekodieren | `8fc604fa-...` | `1dbdbd9b-...` | `07c1e508-...` |
 | 19 | 2026-12-01 | Klick-Menü Button-Text-Fix (label→text) | `53a9b46c-...` | `d59ce1c0-...` | `e535ec0b-...` |

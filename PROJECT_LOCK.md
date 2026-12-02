@@ -197,6 +197,10 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
 
 ## 9. Entscheidungen / Nutzer-Directives (stehend)
 
+- **🚨 STANDING RULE — AB SOFORT: KEINE WEITEREN EAS-BUILDS!** (2026-12-02, Nutzer-Directive)
+  - **Grund:** EAS-Build-Kontingent überschritten — **35 Builds über Inklusiv, $11.00 Pay-as-you-go** (~$0.31/Build). Jeder weitere iOS+Android-Zyklus kostet Geld.
+  - **Konsequenz:** Keine neuen `eas build`/`eas submit` ohne explizite Nutzer-Bestätigung. Weiterentwicklung nur noch als **Code-Changes + Commit** (lokal/GitHub), nicht als Build-Zyklus.
+  - **Fortsetzung der DID-Entdeckung:** erfolgt **auf GitHub** (Code-Weiterentwicklung dort), Builds nur nach Nutzer-Go.
 - Dual-Plattform: jeder Change ships iOS + Android.
 - EAS TestFlight-Gruppen-Zuweisung = manueller Nutzer-Schritt.
 - Car = gen3_4 (eDrive Gen 3/4), i3; **keine Gen-5/iX AC-Druck-DIDs erneut probieren**.
@@ -205,7 +209,7 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
 - 2026-12-01: **„Schnell. Es geht darum endlich Daten zu bekommen die auch stimmen."** — Daten-Korrektheit/-Geschwindigkeit Priorität.
 - 2026-12-01: **Jedes Tile clickbar** (Deaktivieren/Diagramm/Reset) — SHIPPED (Build 17).
 - 2026-12-02: **Fokussierte Probe-Strategie** (max. 2 Sensoren gleichzeitig, Druck+Evap zuerst).
-- 2026-12-02: **PROJECT_LOCK.md** als Standort-Datei für gesamtes Projekt-Wissen.
+- 2026-12-02: **PROJECT_LOCK.md** als Standort-Datei für gesamtes Projekt-Wissen (inkl. Zugangsdaten & Build-Stop).
 
 ## 10. Referenz-Quellen (Web)
 

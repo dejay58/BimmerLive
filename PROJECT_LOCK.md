@@ -1,0 +1,185 @@
+# BimmerLive — Projekt-Lock (Standort-Datei)
+
+> Diese Datei sammelt **alle** Informationen, die im Laufe des Projekts anfallen.
+> Sie ist die zentrale Wissensquelle — immer aktuell halten, wenn sich etwas ändert.
+> Diese Datei wird bei jeder bedeutenden Änderung aktualisiert.
+
+---
+
+## 1. Projekt-Grunddaten
+
+- **App:** BimmerLive (Expo / React Native)
+- **Bundle-ID:** `at.dronepix.electrifiedlive`
+- **Projekt-Pfad:** `/home/user/electrified-live`
+- **Ziel-Fahrzeug:** BMW i3, **eDrive Gen 3/4** (gen3_4), 94Ah, **ohne Heat-Pump** (S4T9A = Nein)
+- **Dual-Plattform:** iOS (TestFlight) + Android (internes APK) — **jeder Change shippt beide**
+- **Build-System:** EAS Build (`npx -y eas-cli@25.3.0`), `runtimeVersion: "1.0.0"` (App-Version-Policy, OTA-kompatibel)
+- **EAS-Token:** `EXPO_TOKEN=cr3UMtp6_VVElYxCoueIVWxz7byXNVEA3SuOnb7Q`
+
+## 2. Build-Verlauf (aktuellster Build oben)
+
+| Build | Datum | Was | iOS-Build-ID | Android-Build-ID | iOS-Submit |
+|---|---|---|---|---|---|
+| **22** | 2026-12-02 | 640+61A Broad-Scan ( wurde durch fokussiertes Set ersetzt, siehe §5) | `1b9e5848-b84c-4d40-98dc-a3c2cb8f71a2` | `3ad34e33-02fc-4d59-a12e-0e2e0229570f` | Server-Fehler (Service Unavailable) |
+| 21 | 2026-12-02 | 678-IHKA Broad-Scan D8C0-D8E0+D900-D91F | `21061a91-...` | `9cfabe7d-...` | `89267749-...` |
+| 20 | 2026-12-02 | Ladestrom signiert dekodieren | `8fc604fa-...` | `1dbdbd9b-...` | `07c1e508-...` |
+| 19 | 2026-12-01 | Klick-Menü Button-Text-Fix (label→text) | `53a9b46c-...` | `d59ce1c0-...` | `e535ec0b-...` |
+| 18 | 2026-12-01 | Auto-Connect Flapping-Fix | `c0032c67-...` | `c12c2572-...` | `8b745af1-...` |
+| 17 | 2026-12-01 | Klickbare Kacheln + OTA-Stack | `c5500858-...` | `6c0d2e46-...` | `1917884d-...` |
+
+**EAS-Aufruf:**
+```
+cd /home/user/electrified-live
+npm ci   # NEU: node_modules nicht persistiert → vor Build/Submit immer
+EXPO_TOKEN=... npx -y eas-cli@25.3.0 build --platform ios --profile preview
+EXPO_TOKEN=... npx -y eas-cli@25.3.0 build --platform android --profile preview-android
+EXPO_TOKEN=... npx -y eas-cli@25.3.0 submit --platform ios --profile production --id <buildId>
+```
+**TestFlight-Gruppen-Zuweisung ist MANUALLY der Nutzer (App Store Connect).**
+
+## 3. Validated Works / Working Signals (bewusst verändert, DID → Wert)
+
+Quelle: Session-Logs `s_cff6` (06:23), `s_10e6` (08:39) vom 2026-12-02.
+
+| Signal | Adress | Raw-Hex (Beispiel) | Wert | Status |
+|---|---|---|---|---|
+| **Speed** | 660 `22 D1 07` | `00 15` | 2.1 km/h | ✅ OK |
+| **Außentemp** | 660 `22 D1 12` | `41 42` | −7.5 °C | ✅ OK |
+| **Innenraumtemp** | 678 `22 D8 5C` | `0A` (0x0A) | (raw byte) | ✅ OK (Betrieb) |
+| **SOC Netto** | 607 `22 DD BC` | `01 5D` | 34.9 % | ✅ OK |
+| **SOC Brutto** | 607 `22 DD C4` | `0E 9C` | 37.4 % | ✅ OK |
+| **HV-Spannung** | 607 `22 DD 68` | `86 48` | 343.8 V | ✅ OK |
+| **Ladestrom** | 607 `22 DD 69` | `FF FF F4 2D` | **−30.3 A** | ✅ OK (Build 20: signiert) |
+| **Zelle-Min** | 607 `22 DD BF` | `0D D7` | 3.543 V | ✅ OK |
+| **Zelle-Max** | 607 `22 DD BF` | `0D E3` | 3.555 V | ✅ OK |
+| **Kompressor** | 678 `22 D8 C5` | `00 00` | 0 (aus) | ✅ OK |
+| **DrivePower** | 61A `22 DE A7` | `38 9C` | (roh, Decode intern) | ✅ OK |
+| **VIN** | 640 `22 F1 90` | `57 42 ...` | String | ✅ OK |
+
+## 4. Fehlende Signale / Problem-Zone (Klimakorrektur)
+
+**Ziel:** Kompressor-Druck [bar] + Kältemitteltemperatur (Verdampfertemp) [°C].
+
+### 4.1 Bisherige Probe-DIDs — ALLE ABGELEHNT (NACK 49)
+Die i3 hat **keine** dieser Adressen (G30/G31-Kodierung, i3 nicht kompatibel):
+
+| Signal | DID | Ergebnis |
+|---|---|---|
+| Druck | 678 `22 D8 D9` | ❌ 49 |
+| Evap | 678 `22 D8 D7` | ❌ 49 / −14 |
+| Druck-Fallback | 660 `22 D1 15` | ❌ 49 |
+| Druck-Fallback | 660 `22 D1 17` | ❌ 49 |
+| Druck-Fallback | 660 `22 D1 19` | ❌ 49 |
+| Evap-Fallback | 660 `22 D1 16` | ⚠️ OK aber Inhalt ungewiss |
+| 678 D8D8–D8DC | (Druck/Evap-Bereich) | ❌ alle 49 |
+| 607 `22 E5xx` | (DME-Region) | ❌ 49 |
+
+### 4.2 Recherche-Ergebnis: WO der Druck sensorisch sitzt
+
+**Der Drucksensor geht NICHT direkt an die IHKA (678).** Signalweg:
+```
+Drucksensor → JBE/BDC (640) → K-CAN → IHKA (678)
+EDME (61A) steuert das Expansionsventil (TXV) und erhält das Druck-Signal
+```
+Quelle: BMW i3 Technical Training docs + ABRP-Forum (Decoding the i3's PIDs) + ediabaslib docs.
+**→ Die Druck-DID liegt auf 640 (BDC/JBE) oder 61A (EDME), NICHT auf 678.**
+
+### 4.3 BMWDeepObd APK-Analyse (`/home/user/apk-extract/`)
+
+- `sample/Ihk.ccpage` — IHKA decode-page. **Nur Signalnamen, keine Adressen:**
+  - `STATUS_ANALOGEINGAENGE` → `STAT_TEMP_VERDAMFER_WERT` (Evap, `6.1R`) + `STAT_DRUCKSENSOR_WERT` (Pressure [bar], `6.1R`)
+  - `STATUS_MOTOR_KLAPPENPOSITION` (Recirc/Defrost/Vent/Cold-air/Legroom, `3L`)
+  - `STATUS_IO` → `STAT_STEUERUNG_KMV_WERT` (Kompressor %)
+- `sample/obd.sim` — BMW FAST sim; UDS-Format `83,<session>,F1,22,<DID…>`
+- `ecu/assets/Ecu22_*.bin` — **verschlüsselt** (random bytes), DID-Mapping darin, nicht via strings entzifferbar
+- `libs/arm64-v8a/libaot-BmwDeepObd.dll.so` — AOT-C#-Assembly, Decode-Logik, obfusziert
+
+### 4.4 ediabaslib (Open-Source-Decode-Engine, github.com/uholeschak/ediabaslib)
+- `Tools/ExtractEcuFunctions/` + `EdiabasLib/BmwFileReader/` — ECU-Decode-Tooling
+- Decoding erfolgt aus `.GRP`/`.PRG`-ECU-Dateien (verschlüsselt)
+- **Keine fertig publizierte i3-DID-Liste** (ABRP-Thread: „you have to collect them (over 2000 lines)")
+
+## 5. Aktuelle Probe-Strategie (fokussiert, per Nutzer-Entscheidung 2026-12-02)
+
+**Strategie:** Sensoren nacheinander, max. zwei auf einmal.
+1. **Druck** (Drucksensor) + **Kältemitteltemperatur** (Verdampfertemp) — fehlend
+2. **Innenraumtemperatur** + **Kompressorstatus** — bereits funktionierend (Referenz)
+
+**Probe-Tiles (aktuell, `PROBE_TILES` in DashboardLayout.ts):** 18 fokussierte Probes:
+- ① **Druck**: 678 D8D9, 640 D905/D906/D907/D920, 61A DEA7/DEA8/DEA9/DEAA
+- ② **Evap**: 678 D8D7, 640 D908/D909, 61A DEAB/DEAC
+- ③ **Innen**: 678 D85C, 660 D113 (Referenz)
+- ④ **Kompressor**: 678 D8C5 (Referenz)
+
+`PROBE_BATCH = 8`, Rotation über alle Probes, `cycleCounter % 10`-Gate (Live-Update unangetastet).
+
+## 6. Architektur / Code-Struktur
+
+| Datei | Inhalt |
+|---|---|
+| `src/engine/OBDEngine.ts` | Kern-OBD-Engine; `addRequiredRequestsForCard` (Probe-Rotation, `cycleCounter % 10`-Gate, `PROBE_BATCH`) |
+| `src/models/DashboardLayout.ts` | `PROBE_TILES` (Probe-Kacheln), `CARD_CATALOG`, `setCardHidden()` |
+| `src/models/Signals.ts` | Signal-Registry, `decodePressureByFormula`, `decodeEvapByFormula`, Dekodier-Logik |
+| `src/components/EditableDashboard.tsx` | `handleTilePress()` Alert-Menü (Deaktivieren/Diagramm/Reset/Abbrechen) |
+| `src/components/UpdateOverlay.tsx` | OTA-Update-Overlay (Apply-Button) |
+| `src/engine/OtaUpdateManager.ts` | EAS `expo-updates` Wrapper (check/download/apply, 60s-Throttle) |
+| `src/App.tsx` | Auto-Connect **einmal** nach App-Start (Flapping-Fix) |
+| `src/screens/SettingsScreen.tsx` | Debug-Schalter „Debug: Alle Frames loggen" |
+| `app.json` | buildNumber, `runtimeVersion: "1.0.0"` (OTA-kompatibel) |
+
+## 7. Debug & Logging
+
+- **Debug-Schalter:** Einstellungen → „Debug: Alle Frames loggen" → Switch aktivieren
+- **Log-Tab:** zeigt alle gesendeten/empfangenen Frames als **Raw-Hex**
+- **FTP-Server:** `ftp://e130297-ftp.services.easyname.eu/Bimmerlive/`
+  - User: `197998ftp2`, Pass: `Trustno1`
+  - Session-Logs: `data/sessions/s_<id>.events.jsonl` + `.meta.json`
+- **Admin-Key:** `Bimmer2026!` (via `X-Admin-Key`), API `https://ki.dronepix.at/Bimmerlive/api.php`
+- **curl FTP transient errors (78):** immer wiederholen, nicht als Fehler werten
+
+## 8. Bekannte Fehler / Dead Ends (NICHT wiederholen)
+
+- **`runtimeVersion: { "policy": "POLISHED" }` — INVALID.** Verwende `"1.0.0"` (appVersion). Valid: `nativeVersion | sdkVersion | appVersion | fingerprint`.
+- **EAS-Build „Failed to resolve plugin … node modules installed?"** → `npm ci` zuführen.
+- **npx-Cache `ENOTEMPTY`/`MODULE_NOT_FOUND`:** beschädigter npx-Cache-Ordner `~/.npm/_npx/1165c3a7792ee1ca` → `rm -rf` (wenn kein Build läuft), dann neu.
+- **`npm ci` wipes `/home/user/verify/node_modules/react-native` stub** → vor Harness wiederherstellen.
+- **EAS Submit „Service Unavailable / GraphQL"** → transient, nachWait & Retry.
+- **AsyncStorage hat kein Expo-Config-Plugin** — nicht in `app.json` registern.
+- **`npm install expo-preferences` → 404** → `@react-native-async-storage/async-storage` verwenden.
+- **`eas build --clear`/`eas submit --build` FAIL** → `--id` nutzen; Profile-Key `production`.
+- **Klima-DID-Fehladressen:** 678 D8D7–D8DC, 660 D115/D117/D119, 607 E5xx → alle 49 (i3 hat sie nicht).
+- **APK-ECU-Dumps verschlüsselt** → DID-Mapping nicht via strings entzifferbar.
+- **Agent hat keine Vision** → Screenshots nicht lesbar; Text/Raw-Hex per Tastatur.
+- **Git-Identity zwischen Turns verloren** → repo-local `git config user.email agent@arena.ai` / `user.name "Arena Agent"`.
+
+## 9. Entscheidungen / Nutzer-Directives (stehend)
+
+- Dual-Plattform: jeder Change ships iOS + Android.
+- EAS TestFlight-Gruppen-Zuweisung = manueller Nutzer-Schritt.
+- Car = gen3_4 (eDrive Gen 3/4), i3; **keine Gen-5/iX AC-Druck-DIDs erneut probieren**.
+- Adapter-Auswahl wird erinnert; Auto-Connect bei App-Öffnen + Adapter-Erkennung.
+- Probe/Diagnose-Polling darf das Live-Daten-Update-Rate **nicht degradieren**.
+- 2026-12-01: **„Schnell. Es geht darum endlich Daten zu bekommen die auch stimmen."** — Daten-Korrektheit/-Geschwindigkeit Priorität.
+- 2026-12-01: **Jedes Tile clickbar** (Deaktivieren/Diagramm/Reset) — SHIPPED (Build 17).
+- 2026-12-02: **Fokussierte Probe-Strategie** (max. 2 Sensoren gleichzeitig, Druck+Evap zuerst).
+- 2026-12-02: **PROJECT_LOCK.md** als Standort-Datei für gesamtes Projekt-Wissen.
+
+## 10. Referenz-Quellen (Web)
+
+- `https://forum.abetterrouteplanner.com/topic/317-decoding-the-i3s-pids/` — i3 PID-Reverse-Engineering, ECU-Liste (BDC/EDME/SME/...), Signalweg OBDII→BDC→EDME→SME
+- `https://bimmerprofs.com/ihka-ac-first-steps/` — IHKA AC: Druck 10–20 bar, Evap +2–3°C
+- `https://github.com/JanKalin/G30-IHKA-Logger` — G30/G31 IHKA-Map (Druck D8D9 byte7, Evap D8D7 byte0 — i3 nicht kompatibel)
+- `https://raw.githubusercontent.com/OBDb/BMW-i3/main/signalsets/v3/default.json` — i3 signalset (keine Druck/Evap DID)
+- `https://github.com/uholeschak/ediabaslib` — Decode-Engine, `docs/Page_specification.md`, `BmwDeepObd/Xml/E61/Ihk.ccpage`
+- BMW docs (E70/E90/G30 IHKA training) — Drucksensor → JBE (640) → K-CAN → IHKA
+
+## 11. Nächste Schritte (offen)
+
+1. Build 23 mit **fokussiertem Probe-Set** ausliefern (18 Probes).
+2. Im Auto mit Debug-Schalter fahren → FTP-Session analysieren → welche der 640/61A-Druck-Probes **OK** zurückgeben.
+3. Die funktionierende Druck-DID identifizieren, Dekodier-Formel anpassen.
+4. iOS-Submit für Build 22/23 retry (EAS war offline).
+5. `interiorTemp`-Decode-Review (660 D113 gab −36.5°C, prüfen ob korrekt).
+
+---
+*Letztes Update: 2026-12-02 — fokussierte Probe-Strategie + Lock-Datei erstellt.*

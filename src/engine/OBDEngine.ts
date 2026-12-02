@@ -38,10 +38,8 @@ function decodeAscii(bytes: number[]): string {
   return out;
 }
 
-/** Diagnose-Probe: max. DIDs pro Cycle (Rotation über PROBE_TILES).
- *  Broad-Scan für Druck/Evap über 678+640+61A erfordert schnellere Rotation;
- *  der cycleCounter % 10-Gate degradiert das Live-Update nicht. */
-const PROBE_BATCH = 16;
+/** Diagnose-Probe: max. DIDs pro Cycle (Rotation über PROBE_TILES). */
+const PROBE_BATCH = 8;
 
 /** Erzeugt die 5 ISO-TP Extended-Addressing-Befehle für eine 3-stellige BMW CAN-Adresse (z. B. "678" → EA "78"). */
 function ecuSwitchCommands(address: string): string[] {

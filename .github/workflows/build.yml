@@ -22,57 +22,50 @@ on:
 
 jobs:
   # ─────────────────────────────────────────────────────────────
-  # Android APK — ubuntu runner
+  # Android APK — ⚠️ DERWEIL PAUSED (02.12., Nutzer-Entscheidung:
+  # Android-Entwicklung derweil lassen). Job hier Kommentar-Out,
+  # einfach wieder entfernen für die Wiederaufnahme.
   # ─────────────────────────────────────────────────────────────
-  android:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: npm ci
-        working-directory: .
-        run: npm ci
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          build-tools: 34.0.0
-
-      - name: Expo prebuild (Android, NO EAS)
-        run: npx expo prebuild --platform android --no-install
-
-      - name: Android signing config
-        working-directory: android/app
-        run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
-          cat > key.properties <<EOF
-          storeFile=release.keystore
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          EOF
-
-      - name: Gradle release build (APK)
-        working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: BimmerLive-Android-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+  # android:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20
+  #         cache: npm
+  #     - name: npm ci
+  #       run: npm ci
+  #     - name: Setup Java
+  #       uses: actions/setup-java@v4
+  #       with:
+  #         distribution: temurin
+  #         java-version: 17
+  #     - name: Setup Android SDK
+  #       uses: android-actions/setup-android@v3
+  #       with:
+  #         api-level: 34
+  #         build-tools: 34.0.0
+  #     - name: Expo prebuild (Android, NO EAS)
+  #       run: npx expo prebuild --platform android --no-install
+  #     - name: Android signing config
+  #       working-directory: android/app
+  #       run: |
+  #         echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+  #         cat > key.properties <<EOF
+  #         storeFile=release.keystore
+  #         storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+  #         keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+  #         keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+  #         EOF
+  #     - name: Gradle release build (APK)
+  #       working-directory: android
+  #       run: ./gradlew assembleRelease --no-daemon
+  #     - name: Upload APK
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: BimmerLive-Android-APK
+  #         path: android/app/build/outputs/apk/release/app-release.apk
 
   # ─────────────────────────────────────────────────────────────
   # iOS IPA — macOS runner

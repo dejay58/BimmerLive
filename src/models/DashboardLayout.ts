@@ -76,35 +76,43 @@ export const PROBE_TILES: ProbeTile[] = [
   // Strategie: sensoren nacheinander, max. zwei auf einmal.
   // 1. Druck (Drucksensor) + Kältemitteltemperatur (Verdampfertemp) — fehlend
   // 2. Innenraumtemperatur + Kompressorstatus — bereits funktionierend (Referenz)
-  // Recherche-Ergebnis: Drucksensor geht via JBE/BDC (640) + EDME (61A),
+  // Recherche-Ergebnis: Drucksensor geht via JBE/BDC (640) + EDME (615/61A),
   // NICHT direkt an IHKA (678). Daher Punkt-Probes auf allen 3 ECUs.
 
-  // ── ① DRUCK (Drucksensor) — Top-Priorität ─────────────────────────
-  // IHKA-Kandidat (bekannte Adresse, wurde aber bisher mit 49 abgelehnt)
-  { id: 'probe_678_D8D9', label: 'Druck 678 D8D9', request: '22 D8 D9', address: '678', unit: 'bar', digits: 1 },
-  // JBE/BDC (640) — Drucksensor direkt angeschlossen (Haupt-Kandidat)
-  { id: 'probe_640_D905', label: 'Druck 640 D905', request: '22 D9 05', address: '640', unit: 'bar', digits: 1 },
-  { id: 'probe_640_D906', label: 'Druck 640 D906', request: '22 D9 06', address: '640', unit: 'bar', digits: 1 },
-  { id: 'probe_640_D907', label: 'Druck 640 D907', request: '22 D9 07', address: '640', unit: 'bar', digits: 1 },
-  { id: 'probe_640_D920', label: 'Druck 640 D920', request: '22 D9 20', address: '640', unit: 'bar', digits: 1 },
-  // EDME (61A) — Expansionsventil-Steuerung, Druck-Signal-Empfänger
-  { id: 'probe_61A_DEA7', label: 'Druck 61A DEA7', request: '22 DE A7', address: '61A', unit: 'bar', digits: 1 },
-  { id: 'probe_61A_DEA8', label: 'Druck 61A DEA8', request: '22 DE A8', address: '61A', unit: 'bar', digits: 1 },
-  { id: 'probe_61A_DEA9', label: 'Druck 61A DEA9', request: '22 DE A9', address: '61A', unit: 'bar', digits: 1 },
-  { id: 'probe_61A_DEAA', label: 'Druck 61A DEAA', request: '22 DE AA', address: '61A', unit: 'bar', digits: 1 },
+  // Log-Analyse 02.12. (Sessions 46c0/355e, Build 22 Broad-Scan):
+  //   VERTEILT (49): 678 D8D7-D8DC, 660 D115/D117/D119, 640 D905/D907/D920, 61A DEA8
+  //   OK (neu gefunden): 615 DE84, 678 D92C/D930/D931, 660 D111/D113/D114/D116/D118, 640 D906, 607 DFA0
+  // ⇒ Nächste Runde: Nachbar-DIDs der ANTWORTENDEN ECUs im Kältemittel-Bereich.
 
-  // ── ② KÄLTEMITELTEMPERATUR (Verdampfertemp) — Top-Priorität ────────
-  { id: 'probe_678_D8D7', label: 'Evap 678 D8D7', request: '22 D8 D7', address: '678', unit: '°C', digits: 1 },
-  { id: 'probe_640_D908', label: 'Evap 640 D908', request: '22 D9 08', address: '640', unit: '°C', digits: 1 },
-  { id: 'probe_640_D909', label: 'Evap 640 D909', request: '22 D9 09', address: '640', unit: '°C', digits: 1 },
-  { id: 'probe_61A_DEAB', label: 'Evap 61A DEAB', request: '22 DE AB', address: '61A', unit: '°C', digits: 1 },
-  { id: 'probe_61A_DEAC', label: 'Evap 61A DEAC', request: '22 DE AC', address: '61A', unit: '°C', digits: 1 },
+  // ── ① DRUCK / KÄLTEMITTEL — EDME (615), DE8x-Bereich (DE84 ist aktiv!) ──
+  // EDME steuert das Expansionsventil (TVX) → hält Kältemitteldruck/-temp
+  { id: 'probe_615_DE85', label: 'Kälte 615 DE85', request: '22 DE 85', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE86', label: 'Kälte 615 DE86', request: '22 DE 86', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE87', label: 'Kälte 615 DE87', request: '22 DE 87', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE88', label: 'Kälte 615 DE88', request: '22 DE 88', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE89', label: 'Kälte 615 DE89', request: '22 DE 89', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE8A', label: 'Kälte 615 DE8A', request: '22 DE 8A', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE8B', label: 'Kälte 615 DE8B', request: '22 DE 8B', address: '615', unit: 'bar', digits: 1 },
+  { id: 'probe_615_DE8C', label: 'Kälte 615 DE8C', request: '22 DE 8C', address: '615', unit: 'bar', digits: 1 },
 
-  // ── ③ INNERENRAUMTEMPERATUR — funktionierend, als Referenz behalten ──
+  // ── ② DRUCK / KÄLTEMITTEL — 61A DEAA-DEAF (DEA7/DEA9 sind aktiv) ─────────
+  { id: 'probe_61A_DEAA', label: 'Kälte 61A DEAA', request: '22 DE AA', address: '61A', unit: 'bar', digits: 1 },
+  { id: 'probe_61A_DEAB', label: 'Kälte 61A DEAB', request: '22 DE AB', address: '61A', unit: '°C', digits: 1 },
+  { id: 'probe_61A_DEAC', label: 'Kälte 61A DEAC', request: '22 DE AC', address: '61A', unit: '°C', digits: 1 },
+  { id: 'probe_61A_DEAE', label: 'Kälte 61A DEAE', request: '22 DE AE', address: '61A', unit: 'bar', digits: 1 },
+  { id: 'probe_61A_DEAF', label: 'Kälte 61A DEAF', request: '22 DE AF', address: '61A', unit: 'bar', digits: 1 },
+
+  // ── ③ DRUCK / KÄLTEMITTEL — 640 D9xx-Nachbarn (D906 ist aktiv) ───────────
+  { id: 'probe_640_D908', label: 'Kälte 640 D908', request: '22 D9 08', address: '640', unit: '°C', digits: 1 },
+  { id: 'probe_640_D909', label: 'Kälte 640 D909', request: '22 D9 09', address: '640', unit: '°C', digits: 1 },
+  { id: 'probe_640_D910', label: 'Kälte 640 D910', request: '22 D9 10', address: '640', unit: 'bar', digits: 1 },
+  { id: 'probe_640_D911', label: 'Kälte 640 D911', request: '22 D9 11', address: '640', unit: 'bar', digits: 1 },
+
+  // ── ④ INNERENRAUMTEMPERATUR — funktionierend, als Referenz behalten ──
   { id: 'probe_678_D85C', label: 'Innen 678 D85C', request: '22 D8 5C', address: '678', unit: '°C', digits: 1 },
   { id: 'probe_660_D113', label: 'Innen 660 D113', request: '22 D1 13', address: '660', unit: '°C', digits: 1 },
 
-  // ── ④ KOMPRESSORENSTATUS — funktionierend, als Referenz behalten ────
+  // ── ⑤ KOMPRESSORENSTATUS — funktionierend, als Referenz behalten ────
   { id: 'probe_678_D8C5', label: 'Kompr 678 D8C5', request: '22 D8 C5', address: '678', unit: '', digits: 0 },
 ];
 

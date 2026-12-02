@@ -14,7 +14,7 @@
 - **Ziel-Fahrzeug:** BMW i3, **eDrive Gen 3/4** (gen3_4), 94Ah, **ohne Heat-Pump** (S4T9A = Nein)
 - **Dual-Plattform:** iOS (TestFlight) + Android (internes APK) — **jeder Change shippt beide**
 - **Build-System:** EAS Build (`npx -y eas-cli@25.3.0`), `runtimeVersion: "1.0.0"` (App-Version-Policy, OTA-kompatibel)
-- **EAS-Token:** `EXPO_TOKEN=cr3UMtp6_VVElYxCoueIVWxz7byXNVEA3SuOnb7Q`
+- **EAS-Token:** `EXPO_TOKEN=<GEHEIM – nur lokal in PROJECT_LOCK.local.md>`
 
 ## 2. Build-Verlauf (aktuellster Build oben)
 
@@ -175,9 +175,9 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
 - **Debug-Schalter:** Einstellungen → „Debug: Alle Frames loggen" → Switch aktivieren
 - **Log-Tab:** zeigt alle gesendeten/empfangenen Frames als **Raw-Hex**
 - **FTP-Server:** `ftp://e130297-ftp.services.easyname.eu/Bimmerlive/`
-  - User: `197998ftp2`, Pass: `Trustno1`
+  - User: `<GEHEIM – lokal>`, Pass: `<GEHEIM – lokal>`
   - Session-Logs: `data/sessions/s_<id>.events.jsonl` + `.meta.json`
-- **Admin-Key:** `Bimmer2026!` (via `X-Admin-Key`), API `https://ki.dronepix.at/Bimmerlive/api.php`
+- **Admin-Key:** `<GEHEIM – lokal>` (via `X-Admin-Key`), API `https://ki.dronepix.at/Bimmerlive/api.php`
 - **curl FTP transient errors (78):** immer wiederholen, nicht als Fehler werten
 
 ## 8. Bekannte Fehler / Dead Ends (NICHT wiederholen)

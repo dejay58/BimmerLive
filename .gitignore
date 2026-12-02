@@ -51,3 +51,4 @@ example
 # lokale Secrets - NICHT pushen
 PROJECT_LOCK.local.md
 *.local.md
+ERKENNTNISPROTOKOLL.md

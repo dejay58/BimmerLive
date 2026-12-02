@@ -261,12 +261,16 @@ function DashboardShell() {
     }
   }, [pageWidth, subScreen]);
 
-  // Auto-Connect: wenn ein Adapter im Gedächtnis liegt, nach App-Start
-  // automatisch suchen und verbinden (ohne manuelle Auswahl).
+  // Auto-Connect: wenn ein Adapter im Gedächtnis liegt, ONCE nach App-Start
+  // automatisch suchen und verbinden. NICHT bei jedem Abbruch triggern –
+  // das verursacht eine Verbindungs-Flapping-Schleife (Connect/NotConnect
+  // im Rapport), die den Datenfluss kaputt macht.
+  const autoConnectFiredRef = useRef(false);
   useEffect(() => {
-    if (connectState === ConnectState.NotConnected) {
-      void bluetoothManager.autoConnectToPreferred();
-    }
+    if (autoConnectFiredRef.current) return;
+    if (connectState !== ConnectState.NotConnected) return;
+    autoConnectFiredRef.current = true;
+    void bluetoothManager.autoConnectToPreferred();
   }, [connectState]);
 
   // Automatische OTA-Update-Prüfung, Verlaufs-Aufzeichnung & Diagnose-Logger nach dem App-Start

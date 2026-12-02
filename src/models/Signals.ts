@@ -260,7 +260,16 @@ export const SignalRegistry: SignalDef[] = [
     tab: 'battery',
     decode: (d) =>
       d.length >= 4
-        ? ((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]) / 100.0
+        ? (() => {
+            const raw =
+              ((d[0] & 0xff) << 24) |
+              ((d[1] & 0xff) << 16) |
+              ((d[2] & 0xff) << 8) |
+              (d[3] & 0xff);
+            // als vorzeichenbehaftetes Int32 interpretieren (Wert kann negativ sein, z. B. Ladestrom)
+            const signed = raw >= 0x80000000 ? raw - 0x100000000 : raw;
+            return signed / 100.0;
+          })()
         : null,
   },
   {

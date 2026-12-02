@@ -20,7 +20,8 @@
 
 | Build | Datum | Was | iOS-Build-ID | Android-Build-ID | iOS-Submit |
 |---|---|---|---|---|---|
-| **23** | 2026-12-02 | **Fokussierte 18-Probe-Strategie** (Druck+Evap auf 678/640/61A, Innen+Kompressor Referenz) | `e350e138-2101-4d66-97d8-13fc789cd622` | `75db5f9b-ec45-4349-aa3c-f7f7480c98c6` | `0c737c45-f803-42e3-ac98-ef5803013fff` |
+| **24** | 2026-12-02 | **Probe-Runde 2**: Nachbar-DIDs der antwortenden ECUs (615 DE85–DE8C, 61A DEAA–DEAF, 640 D908–D911) | `bd70d427-3668-40e9-97e9-dfc0b52eefee` | `f5baecba-4ad0-4794-9fe2-7c6147e8ad24` | `50203be5-8698-44cb-9a12-d88f992974f2` |
+| 23 | 2026-12-02 | Fokussierte 18-Probe-Strategie (Druck+Evap auf 678/640/61A, Innen+Kompressor Referenz) | `e350e138-2101-4d66-97d8-13fc789cd622` | `75db5f9b-ec45-4349-aa3c-f7f7480c98c6` | `0c737c45-f803-42e3-ac98-ef5803013fff` |
 | 22 | 2026-12-02 | 640+61A Broad-Scan (176 Probes, durch fokussiertes Set ersetzt) | `1b9e5848-b84c-4d40-98dc-a3c2cb8f71a2` | `3ad34e33-02fc-4d59-a12e-0e2e0229570f` | Server-Fehler (Service Unavailable) |
 | 21 | 2026-12-02 | 678-IHKA Broad-Scan D8C0-D8E0+D900-D91F | `21061a91-...` | `9cfabe7d-...` | `89267749-...` |
 | 20 | 2026-12-02 | Ladestrom signiert dekodieren | `8fc604fa-...` | `1dbdbd9b-...` | `07c1e508-...` |
@@ -100,11 +101,52 @@ Quelle: BMW i3 Technical Training docs + ABRP-Forum (Decoding the i3's PIDs) + e
 - Decoding erfolgt aus `.GRP`/`.PRG`-ECU-Dateien (verschlüsselt)
 - **Keine fertig publizierte i3-DID-Liste** (ABRP-Thread: „you have to collect them (over 2000 lines)")
 
+## 4.5 Log-Analyse 02.12.2026 — Sessions `s_20261202_210114_46c0` + `s_20261202_205823_355e` (Mario, iPhone 16 Pro, gen3_4, VIN WBY1Z21030V610268, SOH 93)
+
+Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
+**Vollständige Probe-Ergebnisse (alle `22 <DID>` Abfragen):**
+
+| ECU | DID | Ergebnis | Raw-Payload (Beispiel) |
+|---|---|---|---|
+| **678** | D85C | OK | `0A` (Innen 10) |
+| 678 | D8C5 | OK | `00 00` (Kompressor 0) |
+| 678 | **D92C** | OK (neu) | `01`/`00` toggles (Status-Flag) |
+| 678 | **D930** | OK (neu) | `00`/`01` AUC-Flag |
+| 678 | **D931** | OK (neu) | `00` Umluft-Flag |
+| 678 | D8D7/D8D8/D8D9/D8DA/D8DB/D8DC | 49 | (Druck/Evap nicht auf 678) |
+| **615** | **DE84** | OK (neu) | `00 00 0D AC 64 21 00 00 00 01 FF FF` (statisch) |
+| **61A** | DEA7 | OK | `3A 41 00 24 00 1F 05 FF` (drivePower) |
+| 61A | DEA9 | OK | `00 00` |
+| 61A | DEA8 | 49 | |
+| **640** | **D906** | OK | `00 00 00` (Kompressor-Status, AC off) |
+| 640 | D905/D907/D920 | 49 | |
+| **660** | D111 | OK | `01 04 09 A6 00 00 FF FF 33 BE 00 2D` (auxPower) |
+| 660 | D113 | OK | `16 03 05 02 0C 07 EA 22` (Innen 22) |
+| 660 | D114 | OK | `01` |
+| 660 | **D116** | OK (neu) | 131-Byte-Block, 8x `34 28 00 00 01 40` (wechselt `33 C2`->`34 28`) |
+| 660 | **D118** | OK (neu) | `07 00 1A 20 2A 3E 4E 52 60` (Temp-Liste 26/32/42/62/78/82/96) |
+| 660 | D115/D117/D119 | 49 | |
+| 660 | 420C | OK | `00 1E 00 1A 00 1A 00 1E` (30/26/26/30) |
+| **607** | **DFA0** | OK (neu) | 29 Byte Zellspannungs-Tabelle (`89 A8`/10000 = 3.524 V) |
+| 607 | 6335 | OK | `00 00 00 5D` (SOH=93) |
+| 607 | E5CE/E5C7/E54D/E561/E553 | 49 | (Gen-5-SME-DIDs, i3 hat sie nicht) |
+
+**Weitere Live-Signale:** soc 12-12.8 %, socHv 20.7 %, batteryCurrent -1.42 A (parkt) / -20.62 A (ladend), batteryVoltage 336-338.7 V, cellVoltage 3.525-3.532 V, auTemp -7.5 C, speed 0-2 km/h, drivePower 0.031-4.373 kW, chargingState 1.
+
+**Folgerung:** Druck/Evap **nicht** auf 678 (D8xx) und **nicht** auf 607 (E5xx). 615 (EDME) + 61A + 640 sind die antwortenden ECUs -> **naechste Runde greift die Nachbar-DIDs**: 615 DE85-DE8C (EDME = Kaeltemittel-Domain, DE84 aktiv), 61A DEAA-DEAF, 640 D908-D911.
+
 ## 5. Aktuelle Probe-Strategie (fokussiert, per Nutzer-Entscheidung 2026-12-02)
 
 **Strategie:** Sensoren nacheinander, max. zwei auf einmal.
 1. **Druck** (Drucksensor) + **Kältemitteltemperatur** (Verdampfertemp) — fehlend
 2. **Innenraumtemperatur** + **Kompressorstatus** — bereits funktionierend (Referenz)
+
+**Probe-Tiles (aktuell, `PROBE_TILES` in DashboardLayout.ts, Build 24):** **20 fokussierte Probes:**
+- 1. **Kaelte/Druck EDME (615) DE85-DE8C** (8) — EDME steuert Expansionsventil (TVX), DE84 aktiv
+- 2. **Kaelte/Druck 61A DEAA-DEAF** (5) — DEA7/DEA9 aktiv
+- 3. **Kaelte/Druck 640 D908-D911** (4) — D906 aktiv
+- 4. **Innen** 678 D85C + 660 D113 (2) — Referenz
+- 5. **Kompressor** 678 D8C5 (1) — Referenz
 
 **Probe-Tiles (aktuell, `PROBE_TILES` in DashboardLayout.ts):** 18 fokussierte Probes:
 - ① **Druck**: 678 D8D9, 640 D905/D906/D907/D920, 61A DEA7/DEA8/DEA9/DEAA

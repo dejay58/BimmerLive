@@ -1,0 +1,128 @@
+# BimmerLive — GitHub Actions Build Pipeline
+# ──────────────────────────────────────────────────────────────────
+# STANDING RULE (02.12.): Expo/EAS-Builds = TABU.
+# Builds erfolgen NUR hier, auf GitHub Actions — ohne Expo-Server.
+# Trigger: manuell (workflow_dispatch) oder bei Push auf master.
+#
+# Benötigte GitHub Secrets (einmalig setzen in Repo-Settings → Secrets):
+#   ANDROID_KEYSTORE_BASE64   — Android release keystore, base64
+#   ANDROID_KEYSTORE_PASSWORD — Keystore-Passwort
+#   ANDROID_KEY_ALIAS         — Key-Alias
+#   ANDROID_KEY_PASSWORD      — Key-Passwort
+#   IOS_CERT_BASE64           — Apple Distribution .p12, base64
+#   IOS_CERT_PASSWORD         — .p12-Passwort
+#   IOS_PROVISIONING_BASE64   — .mobileprovision, base64
+#   (iOS-Build braucht macOS-Runner + Apple-Credentials)
+name: Build (GitHub Actions — no Expo/EAS)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: # manueller Start ohne Push
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # Android APK — ubuntu runner
+  # ─────────────────────────────────────────────────────────────
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: npm ci
+        working-directory: .
+        run: npm ci
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          build-tools: 34.0.0
+
+      - name: Expo prebuild (Android, NO EAS)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Android signing config
+        working-directory: android/app
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+          cat > key.properties <<EOF
+          storeFile=release.keystore
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      - name: Gradle release build (APK)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BimmerLive-Android-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+  # ─────────────────────────────────────────────────────────────
+  # iOS IPA — macOS runner
+  # ─────────────────────────────────────────────────────────────
+  ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Import Apple signing certificate
+        run: |
+          mkdir -p ~/Certificates
+          echo "${{ secrets.IOS_CERT_BASE64 }}" | base64 -d > ~/Certificates/cert.p12
+          security import ~/Certificates/cert.p12 \
+            -P "${{ secrets.IOS_CERT_PASSWORD }}" \
+            -T /Users/runner/Library/Keychains/login.keychain
+
+      - name: Expo prebuild (iOS, NO EAS)
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install provisioning profile
+        working-directory: ios
+        run: |
+          echo "${{ secrets.IOS_PROVISIONING_BASE64 }}" | base64 -d > BimmerLive.mobileprovision
+          cp BimmerLive.mobileprovision BimmerLive/BimmerLive.mobileprovision
+
+      - name: Xcode archive + export IPA
+        working-directory: ios
+        run: |
+          xcodebuild -workspace BimmerLive.xcworkspace \
+            -scheme BimmerLive \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/BimmerLive.xcarchive \
+            clean archive CODE_SIGNING_ALLOWED=NO
+          xcodebuild -exportArchive \
+            -archivePath build/BimmerLive.xcarchive \
+            -exportOptionsPlist ../ExportOptions.plist \
+            -exportPath build/ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BimmerLive-iOS-IPA
+          path: ios/build/ipa/*.ipa

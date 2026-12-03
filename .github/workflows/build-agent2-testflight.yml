@@ -43,10 +43,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # no npm cache — cache restore was suspected of wedging the job
 
-      - name: npm ci
-        run: npm ci
+      - name: npm ci (hard timeout)
+        run: |
+          set -euo pipefail
+          echo "starting npm ci at $(date -u +%H:%M:%S)"
+          # 10 min hard timeout; prefer offline after first run
+          timeout 600 npm ci --no-audit --no-fund --loglevel=info 2>&1 | tail -100
+          echo "npm ci done at $(date -u +%H:%M:%S)"
+          test -d node_modules/expo
 
       - name: Import Apple distribution certificate (eigenes p12)
         run: |

@@ -72,7 +72,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   ios:
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -258,40 +258,55 @@ jobs:
           mkdir -p ~/Library/MobileDevice/"Provisioning Profiles"
           cp BimmerLive.mobileprovision ~/Library/MobileDevice/"Provisioning Profiles"/
 
-      - name: Xcode archive + export IPA (cache-crawl vs spawn wedges)
+      - name: Xcode archive + export IPA (activity-based wedge crawl)
         working-directory: ios
         run: |
           # Runners intermittently wedge when xcodebuild spawns a tool while
-          # Gatekeeper/syspolicyd assesses it under load (seen on macOS 15 AND
-          # 26: after actool, before script phases, at SwiftDriver start).
-          # COMPLETED assessments are cached system-wide -> warm the toolchain
-          # binaries up front, then crawl: each timed-out attempt leaves its
-          # completed assessments cached and DerivedData intact, so the next
-          # attempt resumes further along. rc=142 (SIGALRM) = wedged attempt.
-          echo "--- toolchain prewarm (sequential) ---"
-          for T in swift-driver swift-frontend clang actool ibtool plutil ld; do
-            P=$(xcrun -f "$T" 2>/dev/null || true)
-            if [ -n "$P" ]; then
-              "$P" --version >/dev/null 2>&1 || "$P" -help >/dev/null 2>&1 || true
-              echo "warmed: $T"
-            fi
-          done || true
+          # Gatekeeper/syspolicyd assesses it under load (macOS 15 AND 26).
+          # Completed assessments are cached system-wide, so: run the archive
+          # repeatedly; each attempt runs with an ACTIVITY-based timeout (kill
+          # only after 240s without any new xcodebuild output), DerivedData is
+          # kept between attempts, and the accumulated ExecPolicy cache makes
+          # each attempt progress further until one completes.
+          set +e
+          LOG=/tmp/xcbuild.log
+          ARCH_ARGS="-workspace BimmerLive.xcworkspace -scheme BimmerLive -configuration Release -destination generic/platform=iOS -archivePath build/BimmerLive.xcarchive archive CODE_SIGNING_ALLOWED=NO SWIFT_STRICT_CONCURRENCY=minimal"
           OK=0
-          for i in 1 2 3 4 5; do
-            echo "=== archive attempt $i (420s cap) ==="
-            perl -e 'alarm shift; exec @ARGV' 420 \
-              xcodebuild -workspace BimmerLive.xcworkspace \
-                -scheme BimmerLive \
-                -configuration Release \
-                -destination 'generic/platform=iOS' \
-                -archivePath build/BimmerLive.xcarchive \
-                archive CODE_SIGNING_ALLOWED=NO SWIFT_STRICT_CONCURRENCY=minimal
-            RC=$?
-            if [ "$RC" -eq 0 ]; then OK=1; echo "ARCHIVE_OK attempt $i"; break; fi
-            if [ "$RC" -eq 142 ]; then echo "attempt $i wedged (SIGALRM) - retrying with warm cache"; continue; fi
-            echo "attempt $i failed with rc=$RC (real error)"; break
+          for i in 1 2 3; do
+            echo "=== archive attempt $i ==="
+            : > "$LOG"
+            START=$(date +%s)
+            xcodebuild $ARCH_ARGS > "$LOG" 2>&1 &
+            PID=$!
+            WEDGE=0
+            while kill -0 "$PID" 2>/dev/null; do
+              sleep 15
+              NOW=$(date +%s)
+              MT=$(stat -f %m "$LOG" 2>/dev/null || echo "$NOW")
+              AGE=$(( NOW - MT ))
+              ELAPSED=$(( NOW - START ))
+              if [ "$AGE" -gt 240 ]; then
+                echo "--- no xcodebuild output for ${AGE}s -> wedge assumed, killing (attempt $i) ---"
+                kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
+                pkill -9 xcodebuild 2>/dev/null; pkill -9 -f swift-frontend 2>/dev/null
+                WEDGE=1; break
+              fi
+              if [ "$ELAPSED" -gt 1080 ]; then
+                echo "--- hard cap ${ELAPSED}s reached, stopping attempt $i ---"
+                kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
+                pkill -9 xcodebuild 2>/dev/null
+                WEDGE=1; break
+              fi
+            done
+            wait "$PID"; RC=$?
+            echo "--- attempt $i rc=$RC wedge=$WEDGE ---"
+            tail -n 15 "$LOG"
+            if [ "$RC" -eq 0 ]; then OK=1; echo "ARCHIVE_OK on attempt $i"; break; fi
+            pkill -9 xcodebuild 2>/dev/null; sleep 2
+            echo "retrying: ExecPolicy cache + DerivedData carry over"
           done
-          if [ "$OK" -ne 1 ]; then echo "::error::archive did not complete"; exit 1; fi
+          set -e
+          if [ "$OK" -ne 1 ]; then echo "::error::archive did not complete after 3 attempts"; exit 1; fi
           xcodebuild -exportArchive \
             -archivePath build/BimmerLive.xcarchive \
             -exportOptionsPlist ../ExportOptions.plist \

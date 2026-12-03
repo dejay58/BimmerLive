@@ -164,6 +164,19 @@ jobs:
           security default-keychain -s ~/Certificates/cert.keychain
           security list-keychains
 
+      - name: Bump build number (unique per run - ASC build 24 already exists)
+        run: |
+          BUILD=$(date +%Y%m%d%H%M)
+          python3 - <<PY
+          import json
+          p = "app.json"
+          d = json.load(open(p))
+          d["expo"]["ios"]["buildNumber"] = str($BUILD)
+          json.dump(d, open(p, "w"), indent=2)
+          print("ios.buildNumber ->", $BUILD)
+          PY
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+
       - name: Expo prebuild (iOS, NO EAS)
         run: npx expo prebuild --platform ios
 
@@ -221,15 +234,24 @@ jobs:
       - name: Upload to App Store Connect (TestFlight)
         working-directory: ios
         run: |
-          set -e
+          # Xcode 26 altool: --upload-app has a known regression (259 format
+          # error, unreliable exit codes, wrong-app bug on bundle-id prefix
+          # matches). Use --upload-package with explicit --apple-id and read
+          # errors from OUTPUT, not the exit code.
+          set -o pipefail
           mkdir -p ~/.appstoreconnect/private_keys
           echo "${{ secrets.ASC_KEY_BASE64 }}" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
-          xcrun altool --upload-app \
-            --type ios \
-            --file build/ipa/BimmerLive.ipa \
-            --apiKey ${{ secrets.ASC_KEY_ID }} \
-            --apiIssuer ${{ secrets.ASC_ISSUER_ID }} \
-            --apiKeyPath ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          IPA="build/ipa/BimmerLive.ipa"
+          ls -la "$IPA"
+          COMMON=(--type ios --apple-id "6839994654" --bundle-id "at.dronepix.electrified" --bundle-short-version-string "1.0.0" --bundle-version "$BUILD_NUMBER" --apiKey "${{ secrets.ASC_KEY_ID }}" --apiIssuer "${{ secrets.ASC_ISSUER_ID }}")
+          echo "--- upload attempt 1: --upload-package (modern) ---"
+          xcrun altool --upload-package "$IPA" "${COMMON[@]}" 2>&1 | tee /tmp/altool.log || true
+          if grep -qiE "error" /tmp/altool.log; then
+            echo "--- errors seen; retry with legacy altool path ---"
+            xcrun altool --upload-package "$IPA" --use-old-altool "${COMMON[@]}" 2>&1 | tee /tmp/altool2.log || true
+            grep -qiE "error" /tmp/altool2.log && { echo "::error::both upload attempts failed"; exit 1; }
+          fi
+          echo "altool finished: build $BUILD_NUMBER uploaded (build 24 exists, so this must be NEW). TestFlight processing takes 5-30 min."
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

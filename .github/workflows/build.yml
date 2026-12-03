@@ -104,6 +104,36 @@ jobs:
       - name: npm ci
         run: npm ci
 
+      - name: Patch expo-modules-jsi sending-checker (Xcode 26.3 Swift 6.2.4)
+        run: |
+          # Xcode 26.3's Swift flags the raw-pointer transfer into the
+          # JavaScriptActor-isolated closure in JavaScriptObject.swift:946
+          # ("sending 'slot' risks causing data races"); Xcode 26.6 accepted
+          # it. Same pointer, same thread -> @unchecked Sendable box.
+          python3 - <<'PY'
+          p = "node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift"
+          s = open(p).read()
+          L1 = "    // The isolated closure below runs synchronously on this thread."
+          L2 = "    nonisolated(unsafe) let slot = buffer.baseAddress!"
+          BOX = [
+          "    final class _ExpoSlotBox: @unchecked Sendable {",
+          "      let ptr: UnsafeMutablePointer<facebook.jsi.Value>",
+          "      init(_ p: UnsafeMutablePointer<facebook.jsi.Value>) { ptr = p }",
+          "    }",
+          "    let _expoSlotBox = _ExpoSlotBox(slot)",
+          ]
+          old = L1 + "\n" + L2 + "\n"
+          new = L1 + "\n" + L2 + "\n" + "\n".join(BOX) + "\n"
+          assert s.count(old) == 1, "decl block not unique"
+          s = s.replace(old, new)
+          oc = "try encode(JavaScriptValue.Slot(slot), runtime)"
+          nc = "try encode(JavaScriptValue.Slot(_expoSlotBox.ptr), runtime)"
+          assert s.count(oc) == 1, "encode call not unique"
+          s = s.replace(oc, nc)
+          open(p, "w").write(s)
+          print("patched JavaScriptObject.swift (sending-checker workaround)")
+          PY
+
       - name: Patch Expo module scan timeout (Gatekeeper assessment under load)
         run: |
           # expo-modules-autolinking hardcodes a 5000ms scan timeout; under a full

@@ -72,24 +72,23 @@ export interface ProbeTile {
 }
 
 export const PROBE_TILES: ProbeTile[] = [
-  // ── PROBE-SET (Stand 03.12.2026, Log 19:00–19:04) ─────────────────────
+  // ── PROBE-SET (Stand 03.12.2026, Logs 19:00 + 21:02, Build 100004) ──────
   // 615 EDME:
-  //   DE84 ok (statisch), DE85/86/87 OK — DE86 = Top-Kandidat (Payload variiert)
-  //   DE88–DE8C → 7F 22 31 (NACK) → ENTFERNT
-  // 678: D8D7/D8D9 NACK (nicht im Probe-Set); D85C/D8C5/D92C/D930/D931 ok
-  // 660/640/61A: Nachbarn weiter offen (noch nicht in diesem Log getestet)
+  //   DE84 ok (statisch, Ladezustand); DE85/86/87 OK
+  //   DE86 = chargerVoltage1 (Bytes 0–1); Bytes 2–3 = 0x1068=4200 stabil (roh)
+  //   DE88–DE8C → 7F 22 31 → ENTFERNT (früherer Stand)
+  // 61A: DEA7/DEAE ok; DEAA/AB/AC/AF → 7F 22 31 → ENTFERNT
+  //   DEAE: 44-Byte-Array (u16-Kette, teils 0xFFFF) — Roh-Probe
+  // 678: D8D7/D8D9 nach 3 Fails optional gestoppt; D85C/D8C5/D92C/D930/D931 ok
+  // 660: D115/D117/D119 NACK → optional gestoppt; D113 Referenz ok
 
-  // ── ① EDME 615 — DE86 zuerst (priorisiert, am vielversprechendsten) ──
-  { id: 'probe_615_DE86', label: 'Kälte 615 DE86', request: '22 DE 86', address: '615', unit: 'raw', digits: 0 },
-  { id: 'probe_615_DE85', label: 'Kälte 615 DE85', request: '22 DE 85', address: '615', unit: 'raw', digits: 0 },
-  { id: 'probe_615_DE87', label: 'Kälte 615 DE87', request: '22 DE 87', address: '615', unit: 'raw', digits: 0 },
+  // ── ① EDME/KLE 615 — DE86 zuerst (priorisiert) ─────────────────────────
+  { id: 'probe_615_DE86', label: 'Lade 615 DE86', request: '22 DE 86', address: '615', unit: 'raw', digits: 0 },
+  { id: 'probe_615_DE85', label: 'Lade 615 DE85', request: '22 DE 85', address: '615', unit: 'raw', digits: 0 },
+  { id: 'probe_615_DE87', label: 'Lade 615 DE87', request: '22 DE 87', address: '615', unit: 'raw', digits: 0 },
 
-  // ── ② DRUCK / KÄLTEMITTEL — 61A DEAA-DEAF (DEA7/DEA9 sind aktiv) ─────────
-  { id: 'probe_61A_DEAA', label: 'Kälte 61A DEAA', request: '22 DE AA', address: '61A', unit: 'bar', digits: 1 },
-  { id: 'probe_61A_DEAB', label: 'Kälte 61A DEAB', request: '22 DE AB', address: '61A', unit: '°C', digits: 1 },
-  { id: 'probe_61A_DEAC', label: 'Kälte 61A DEAC', request: '22 DE AC', address: '61A', unit: '°C', digits: 1 },
-  { id: 'probe_61A_DEAE', label: 'Kälte 61A DEAE', request: '22 DE AE', address: '61A', unit: 'bar', digits: 1 },
-  { id: 'probe_61A_DEAF', label: 'Kälte 61A DEAF', request: '22 DE AF', address: '61A', unit: 'bar', digits: 1 },
+  // ── ② EME 61A — nur DEAE (44-Byte-Array); tote DEAA/AB/AC/AF raus ──────
+  { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
 
   // ── ③ DRUCK / KÄLTEMITTEL — 640 D9xx-Nachbarn (D906 ist aktiv) ───────────
   { id: 'probe_640_D908', label: 'Kälte 640 D908', request: '22 D9 08', address: '640', unit: '°C', digits: 1 },

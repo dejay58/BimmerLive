@@ -97,13 +97,15 @@ jobs:
           security list-keychains
 
       - name: Expo prebuild (iOS, NO EAS)
-        run: npx expo prebuild --platform ios --no-install
+        run: npx expo prebuild --platform ios
 
       - name: Install provisioning profile
         working-directory: ios
         run: |
           echo "${{ secrets.IOS_PROVISIONING_BASE64 }}" | base64 -d > BimmerLive.mobileprovision
           cp BimmerLive.mobileprovision BimmerLive/BimmerLive.mobileprovision
+          mkdir -p ~/Library/MobileDevice/"Provisioning Profiles"
+          cp BimmerLive.mobileprovision ~/Library/MobileDevice/"Provisioning Profiles"/
 
       - name: Xcode archive + export IPA
         working-directory: ios

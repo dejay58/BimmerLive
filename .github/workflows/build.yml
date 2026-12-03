@@ -76,12 +76,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 26.x (Swift 6.2 on macOS 15)
+      - name: Select Xcode 16.x (Expo SDK 58 needs Xcode 16 — NOT Xcode 26 / Swift 6.2)
         run: |
-          ls -d /Applications/Xcode_*.app
-          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "available Xcodes:"; ls -d /Applications/Xcode_*.app 2>/dev/null || true
+          # Expo SDK 58 + expo-modules-jsi does NOT compile under Swift 6.2 (Xcode 26):
+          #   ExpoModulesJSI/.../JavaScriptObject.swift:946:36: error: sending 'slot' risks causing data races
+          #   -> ** ARCHIVE FAILED **
+          # Use the newest Xcode 15/16.x (Swift 5.x) available instead.
+          XC=$(ls -d /Applications/Xcode_1[56]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then
+            echo "no Xcode 15/16 found, falling back to current xcode-select default"
+            XC=$(xcode-select -p | sed 's#/Contents/Developer##')
+          fi
           echo "selecting $XC"
-          sudo xcode-select -s "$XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
           xcodebuild -version
           swift --version
 
@@ -255,7 +263,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath build/BimmerLive.xcarchive \
-            clean archive CODE_SIGNING_ALLOWED=NO
+            clean archive CODE_SIGNING_ALLOWED=NO SWIFT_STRICT_CONCURRENCY=minimal
           xcodebuild -exportArchive \
             -archivePath build/BimmerLive.xcarchive \
             -exportOptionsPlist ../ExportOptions.plist \

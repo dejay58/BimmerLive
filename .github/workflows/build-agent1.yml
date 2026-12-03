@@ -303,9 +303,11 @@ jobs:
             pkill -9 xcodebuild 2>/dev/null; sleep 2
             echo "retrying: ExecPolicy cache + DerivedData carry over"
           done
-          set -e
           if [ "$OK" -ne 1 ]; then echo "::error::archive did not complete after 3 attempts"; exit 1; fi
           echo "=== exportArchive (with wedge protection) ==="
+          # NOTE: stay under `set +e` for the whole crawl (pkills return 1 when
+          # they match nothing and would abort the step under `set -e` - that
+          # killed the retry loop once already). Explicit `exit 1` on failure.
           EXP_OK=0
           for e in 1 2 3; do
             echo "--- export attempt $e ---"
@@ -325,12 +327,12 @@ jobs:
               EEL=$(( ENOW - EST ))
               if [ "$EAGE" -gt 240 ]; then
                 echo "--- export idle ${EAGE}s -> wedge assumed, killing (attempt $e) ---"
-                kill -9 "$EPID" 2>/dev/null; pkill -9 -P "$EPID" 2>/dev/null; sleep 2
+                kill -9 "$EPID" 2>/dev/null; pkill -9 -P "$EPID" 2>/dev/null || true; sleep 2
                 EWEDGE=1; break
               fi
               if [ "$EEL" -gt 600 ]; then
                 echo "--- export hard cap reached (attempt $e) ---"
-                kill -9 "$EPID" 2>/dev/null; pkill -9 -P "$EPID" 2>/dev/null; sleep 2
+                kill -9 "$EPID" 2>/dev/null; pkill -9 -P "$EPID" 2>/dev/null || true; sleep 2
                 EWEDGE=1; break
               fi
             done
@@ -338,7 +340,7 @@ jobs:
             echo "--- export attempt $e rc=$ERC wedge=$EWEDGE ---"
             tail -n 8 /tmp/xcexport.log || true
             if [ "$ERC" -eq 0 ]; then EXP_OK=1; echo "EXPORT_OK on attempt $e"; break; fi
-            pkill -9 xcodebuild 2>/dev/null; sleep 2
+            pkill -9 xcodebuild 2>/dev/null || true; sleep 2
           done
           if [ "$EXP_OK" -ne 1 ]; then echo "::error::export did not complete"; exit 1; fi
           ls -la build/ipa/

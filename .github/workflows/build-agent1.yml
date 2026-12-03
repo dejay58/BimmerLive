@@ -1,0 +1,372 @@
+# BimmerLive — GitHub Actions Build Pipeline
+# ──────────────────────────────────────────────────────────────────
+# STANDING RULE (02.12.): Expo/EAS-Builds = TABU.
+# Builds erfolgen NUR hier, auf GitHub Actions — ohne Expo-Server.
+# Trigger: manuell (workflow_dispatch) oder bei Push auf master.
+#
+# Benötigte GitHub Secrets (einmalig setzen in Repo-Settings → Secrets):
+#   ANDROID_KEYSTORE_BASE64   — Android release keystore, base64
+#   ANDROID_KEYSTORE_PASSWORD — Keystore-Passwort
+#   ANDROID_KEY_ALIAS         — Key-Alias
+#   ANDROID_KEY_PASSWORD      — Key-Passwort
+#   IOS_CERT_BASE64           — Apple Distribution .p12, base64
+#   IOS_CERT_PASSWORD         — .p12-Passwort
+#   IOS_PROVISIONING_BASE64   — .mobileprovision, base64
+#   (iOS-Build braucht macOS-Runner + Apple-Credentials)
+name: Build (GitHub Actions — no Expo/EAS)
+
+on:
+  workflow_dispatch: # Agent-1: nur manueller Start
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # Android APK — ⚠️ DERWEIL PAUSED (02.12., Nutzer-Entscheidung:
+  # Android-Entwicklung derweil lassen). Job hier Kommentar-Out,
+  # einfach wieder entfernen für die Wiederaufnahme.
+  # ─────────────────────────────────────────────────────────────
+  # android:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 22
+  #         cache: npm
+  #     - name: npm ci
+  #       run: npm ci
+  #     - name: Setup Java
+  #       uses: actions/setup-java@v4
+  #       with:
+  #         distribution: temurin
+  #         java-version: 17
+  #     - name: Setup Android SDK
+  #       uses: android-actions/setup-android@v3
+  #       with:
+  #         api-level: 34
+  #         build-tools: 34.0.0
+  #     - name: Expo prebuild (Android, NO EAS)
+  #       run: npx expo prebuild --platform android --no-install
+  #     - name: Android signing config
+  #       working-directory: android/app
+  #       run: |
+  #         echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+  #         cat > key.properties <<EOF
+  #         storeFile=release.keystore
+  #         storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+  #         keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+  #         keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+  #         EOF
+  #     - name: Gradle release build (APK)
+  #       working-directory: android
+  #       run: ./gradlew assembleRelease --no-daemon
+  #     - name: Upload APK
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: BimmerLive-Android-APK
+  #         path: android/app/build/outputs/apk/release/app-release.apk
+
+  # ─────────────────────────────────────────────────────────────
+  # iOS IPA — macOS runner
+  # ─────────────────────────────────────────────────────────────
+  ios:
+    runs-on: macos-26-intel
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.2 (Expo 58 needs Xcode 26; 26.3 checker regression avoided)
+        run: |
+          echo "available Xcodes:"; ls -d /Applications/Xcode_*.app 2>/dev/null || true
+          # Expo SDK 58 requires the Xcode 26 toolchain (Xcode 16 fails at
+          # "Could not resolve package dependencies"). Xcode 26.3 has a Swift
+          # checker regression in expo-modules-jsi -> prefer 26.2, then 26.1,
+          # then newest 26.x. The jsi source patch + SWIFT_STRICT_CONCURRENCY=
+          # minimal (in the archive step) are the second line of defense.
+          XC=$(ls -d /Applications/Xcode_26.2*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_26.1*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then
+            echo "no Xcode 26 found, falling back to current xcode-select default"
+            XC=$(xcode-select -p | sed 's#/Contents/Developer##')
+          fi
+          echo "selecting $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Disable Gatekeeper (syspolicyd spawn-wedge under xcodebuild)
+        run: |
+          # Root cause of the random xcodebuild freezes: on macOS 26 runners,
+          # syspolicyd intermittently wedges under heavy parallel builds and
+          # every subsequent executable spawn blocks forever (observed frozen
+          # both before a script phase and right after actool). With
+          # Gatekeeper globally disabled, spawns need no assessment at all.
+          sudo spctl --global-disable 2>/dev/null || sudo spctl --master-disable || true
+          echo "Gatekeeper status:"
+          spctl --status
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Patch expo-modules-jsi sending-checker (Xcode 26.3 Swift 6.2.4)
+        run: |
+          # Xcode 26.3's Swift flags the raw-pointer transfer into the
+          # JavaScriptActor-isolated closure in JavaScriptObject.swift:946
+          # ("sending 'slot' risks causing data races"); Xcode 26.6 accepted
+          # it. Same pointer, same thread -> @unchecked Sendable box.
+          python3 - <<'PY'
+          p = "node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift"
+          s = open(p).read()
+          L1 = "    // The isolated closure below runs synchronously on this thread."
+          L2 = "    nonisolated(unsafe) let slot = buffer.baseAddress!"
+          BOX = [
+          "    final class _ExpoSlotBox: @unchecked Sendable {",
+          "      let ptr: UnsafeMutablePointer<facebook.jsi.Value>",
+          "      init(_ p: UnsafeMutablePointer<facebook.jsi.Value>) { ptr = p }",
+          "    }",
+          "    let _expoSlotBox = _ExpoSlotBox(slot)",
+          ]
+          old = L1 + "\n" + L2 + "\n"
+          new = L1 + "\n" + L2 + "\n" + "\n".join(BOX) + "\n"
+          assert s.count(old) == 1, "decl block not unique"
+          s = s.replace(old, new)
+          oc = "try encode(JavaScriptValue.Slot(slot), runtime)"
+          nc = "try encode(JavaScriptValue.Slot(_expoSlotBox.ptr), runtime)"
+          assert s.count(oc) == 1, "encode call not unique"
+          s = s.replace(oc, nc)
+          open(p, "w").write(s)
+          print("patched JavaScriptObject.swift (sending-checker workaround)")
+          PY
+
+      - name: Patch Expo module scan timeout (Gatekeeper assessment under load)
+        run: |
+          # expo-modules-autolinking hardcodes a 5000ms scan timeout; under a full
+          # xcodebuild the Gatekeeper/AMFI assessment of the unsigned ExpoModulesMacros
+          # binary exceeds it -> scan times out / build hangs. Raise to 60s.
+          SCANNER="node_modules/expo-modules-autolinking/lib/platforms/apple/moduleScanner.js"
+          if [ -f "$SCANNER" ]; then
+            sed -i 's/timeout: 5000/timeout: 60000/g; s/timeout:5000/timeout:60000/g' "$SCANNER"
+            echo "patched: $SCANNER"
+            grep -o "timeout: 60000\|timeout:60000" "$SCANNER" | head -1
+          else
+            echo "moduleScanner.js not at expected path - searching and patching all matches"
+            find node_modules/expo-modules-autolinking -name "moduleScanner.js" -exec sed -i 's/timeout: 5000/timeout: 60000/g; s/timeout:5000/timeout:60000/g' {} \;
+            find node_modules/expo-modules-autolinking -name "moduleScanner.js"
+          fi
+
+      - name: Fix ExpoModulesMacros Gatekeeper hang (ad-hoc sign + prewarm)
+        run: |
+          # The [Expo] Configure project phase spawns the native scan binary
+          # (expo-modules-macros/apple/ExpoModulesMacros). UNSIGNED binaries on
+          # macOS 26 can get stuck in a slow/uninterruptible Gatekeeper/AMFI
+          # assessment under xcodebuild load -> the phase hangs forever (Node's
+          # execFile timeout cannot kill a process stuck in an uninterruptible
+          # kernel wait, so the promise never settles). Ad-hoc signing switches
+          # the binary to the fast local validation path; a standalone prewarm
+          # exec caches the syspolicyd assessment result per binary.
+          BIN="node_modules/expo-modules-macros/apple/ExpoModulesMacros"
+          if [ -f "$BIN" ]; then
+            echo "binary: $BIN ($(du -h "$BIN" | cut -f1))"
+            xattr -cr "$BIN" || true
+            codesign --force --sign - "$BIN"
+            echo "--- signature after ad-hoc signing ---"
+            codesign -dv "$BIN" 2>&1 | head -4
+            echo "--- prewarm exec (assessment is cached per binary) ---"
+            "$BIN" --help >/dev/null 2>&1 &
+            PID=$!
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              sleep 3
+              kill -0 "$PID" 2>/dev/null || { echo "prewarm finished after ~$((i*3))s"; break; }
+            done
+            kill -9 "$PID" 2>/dev/null || true
+            echo "prewarm done"
+          else
+            echo "ExpoModulesMacros not at $BIN - searching node_modules:"
+            find node_modules -name "ExpoModulesMacros" -type f -exec sh -c 'xattr -cr "{}" || true; codesign --force --sign - "{}" && echo "signed: {}"' \;
+          fi
+
+      - name: Import Apple signing certificate
+        run: |
+          mkdir -p ~/Certificates
+          echo "${{ secrets.IOS_CERT_BASE64 }}" | base64 -d > ~/Certificates/cert.p12
+          # login.keychain existiert auf Runnern nicht zuverlässig - eigene Keychain
+          security create-keychain -p "" ~/Certificates/cert.keychain
+          security import ~/Certificates/cert.p12 \
+            -P "${{ secrets.IOS_CERT_PASSWORD }}" \
+            -k ~/Certificates/cert.keychain \
+            -T /usr/bin/codesign
+          security default-keychain -s ~/Certificates/cert.keychain
+          security list-keychains
+
+      - name: Bump build number (unique per run - ASC build 24 already exists)
+        run: |
+          BUILD=$(date +%Y%m%d%H%M)
+          python3 - <<PY
+          import json
+          p = "app.json"
+          d = json.load(open(p))
+          d["expo"]["ios"]["buildNumber"] = str($BUILD)
+          json.dump(d, open(p, "w"), indent=2)
+          print("ios.buildNumber ->", $BUILD)
+          PY
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+
+      - name: Expo prebuild (iOS, NO EAS)
+        run: npx expo prebuild --platform ios
+
+      - name: Pre-generate ExpoModulesProvider + defuse Configure phase script
+        run: |
+          # The "[Expo] Configure project" build phase hangs intermittently on
+          # the runners (log stops mid export-list, before the script even
+          # starts). Fix: run the exact support script STANDALONE (works in
+          # <1s there, proven), verify the provider file, then overwrite the
+          # support script with a no-op echo so the in-build phase can not
+          # hang anymore - whatever it executes, it just echoes and exits.
+          cd ios
+          SCRIPT="./Pods/Target Support Files/Pods-BimmerLive/expo-configure-project.sh"
+          PROVIDER="./Pods/Target Support Files/Pods-BimmerLive/ExpoModulesProvider.swift"
+          if [ -f "$SCRIPT" ]; then
+            echo "--- running provider generation standalone ---"
+            export PODS_ROOT="$PWD/Pods"
+            bash "$SCRIPT" || echo "WARN: standalone provider generation rc=$?"
+            if [ -f "$PROVIDER" ]; then
+              echo "provider OK: $PROVIDER ($(wc -l < "$PROVIDER") lines)"
+            else
+              echo "WARN: provider missing at $PROVIDER"
+              find . -name "ExpoModulesProvider.swift" -not -path "*/node_modules/*" 2>/dev/null
+            fi
+            echo "--- defusing: overwrite support script with no-op ---"
+            printf '#!/usr/bin/env bash\necho "[Expo] Configure project: provider pre-generated standalone - no-op"\n' > "$SCRIPT"
+            cat "$SCRIPT"
+          else
+            echo "WARN: support script not found: $SCRIPT"
+            exit 1
+          fi
+
+      - name: Install provisioning profile
+        working-directory: ios
+        run: |
+          echo "${{ secrets.IOS_PROVISIONING_BASE64 }}" | base64 -d > BimmerLive.mobileprovision
+          cp BimmerLive.mobileprovision BimmerLive/BimmerLive.mobileprovision
+          mkdir -p ~/Library/MobileDevice/"Provisioning Profiles"
+          cp BimmerLive.mobileprovision ~/Library/MobileDevice/"Provisioning Profiles"/
+
+      - name: Xcode archive + export IPA (activity-based wedge crawl)
+        working-directory: ios
+        run: |
+          # Runners intermittently wedge when xcodebuild spawns a tool while
+          # Gatekeeper/syspolicyd assesses it under load (macOS 15 AND 26).
+          # Completed assessments are cached system-wide, so: run the archive
+          # repeatedly; each attempt runs with an ACTIVITY-based timeout (kill
+          # only after 240s without any new xcodebuild output), DerivedData is
+          # kept between attempts, and the accumulated ExecPolicy cache makes
+          # each attempt progress further until one completes.
+          set +e
+          LOG=/tmp/xcbuild.log
+          ARCH_ARGS="-workspace BimmerLive.xcworkspace -scheme BimmerLive -configuration Release -destination generic/platform=iOS -archivePath build/BimmerLive.xcarchive archive CODE_SIGNING_ALLOWED=NO SWIFT_STRICT_CONCURRENCY=minimal"
+          OK=0
+          for i in 1 2 3; do
+            echo "=== archive attempt $i ==="
+            : > "$LOG"
+            START=$(date +%s)
+            xcodebuild $ARCH_ARGS > "$LOG" 2>&1 &
+            PID=$!
+            WEDGE=0
+            while kill -0 "$PID" 2>/dev/null; do
+              sleep 15
+              NOW=$(date +%s)
+              MT=$(stat -f %m "$LOG" 2>/dev/null || echo "$NOW")
+              AGE=$(( NOW - MT ))
+              ELAPSED=$(( NOW - START ))
+              if [ "$AGE" -gt 240 ]; then
+                echo "--- no xcodebuild output for ${AGE}s -> wedge assumed, killing (attempt $i) ---"
+                kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
+                pkill -9 xcodebuild 2>/dev/null; pkill -9 -f swift-frontend 2>/dev/null
+                WEDGE=1; break
+              fi
+              if [ "$ELAPSED" -gt 1080 ]; then
+                echo "--- hard cap ${ELAPSED}s reached, stopping attempt $i ---"
+                kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
+                pkill -9 xcodebuild 2>/dev/null
+                WEDGE=1; break
+              fi
+            done
+            wait "$PID"; RC=$?
+            echo "--- attempt $i rc=$RC wedge=$WEDGE ---"
+            tail -n 15 "$LOG"
+            if [ "$RC" -eq 0 ]; then OK=1; echo "ARCHIVE_OK on attempt $i"; break; fi
+            pkill -9 xcodebuild 2>/dev/null; sleep 2
+            echo "retrying: ExecPolicy cache + DerivedData carry over"
+          done
+          set -e
+          if [ "$OK" -ne 1 ]; then echo "::error::archive did not complete after 3 attempts"; exit 1; fi
+          echo "=== exportArchive (with wedge protection) ==="
+          EXP_OK=0
+          for e in 1 2 3; do
+            echo "--- export attempt $e ---"
+            : > /tmp/xcexport.log
+            EST=$(date +%s)
+            xcodebuild -exportArchive \
+              -archivePath build/BimmerLive.xcarchive \
+              -exportOptionsPlist ../ExportOptions.plist \
+              -exportPath build/ipa > /tmp/xcexport.log 2>&1 &
+            EPID=$!
+            EWEDGE=0
+            while kill -0 "$EPID" 2>/dev/null; do
+              sleep 15
+              ENOW=$(date +%s)
+              EMT=$(stat -f %m /tmp/xcexport.log 2>/dev/null || echo "$ENOW")
+              EAGE=$(( ENOW - EMT ))
+              EEL=$(( ENOW - EST ))
+              if [ "$EAGE" -gt 240 ]; then
+                echo "--- export idle ${EAGE}s -> wedge assumed, killing (attempt $e) ---"
+                kill -9 "$EPID" 2>/dev/null; pkill -9 -P "$EPID" 2>/dev/null; sleep 2
+                EWEDGE=1; break
+              fi
+              if [ "$EEL" -gt 600 ]; then
+                echo "--- export hard cap reached (attempt $e) ---"
+                kill -9 "$EPID" 2>/dev/null; pkill -9 -P "$EPID" 2>/dev/null; sleep 2
+                EWEDGE=1; break
+              fi
+            done
+            wait "$EPID"; ERC=$?
+            echo "--- export attempt $e rc=$ERC wedge=$EWEDGE ---"
+            tail -n 8 /tmp/xcexport.log || true
+            if [ "$ERC" -eq 0 ]; then EXP_OK=1; echo "EXPORT_OK on attempt $e"; break; fi
+            pkill -9 xcodebuild 2>/dev/null; sleep 2
+          done
+          if [ "$EXP_OK" -ne 1 ]; then echo "::error::export did not complete"; exit 1; fi
+          ls -la build/ipa/
+
+      - name: Upload to App Store Connect (TestFlight)
+        working-directory: ios
+        run: |
+          # Xcode 26 altool: --upload-app has a known regression (259 format
+          # error, unreliable exit codes, wrong-app bug on bundle-id prefix
+          # matches). Use --upload-package with explicit --apple-id and read
+          # errors from OUTPUT, not the exit code.
+          set -o pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_BASE64 }}" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          IPA="build/ipa/BimmerLive.ipa"
+          ls -la "$IPA"
+          COMMON=(--type ios --apple-id "6839994654" --bundle-id "at.dronepix.electrified" --bundle-short-version-string "1.0.0" --bundle-version "$BUILD_NUMBER" --apiKey "${{ secrets.ASC_KEY_ID }}" --apiIssuer "${{ secrets.ASC_ISSUER_ID }}")
+          echo "--- upload attempt 1: --upload-package (modern) ---"
+          xcrun altool --upload-package "$IPA" "${COMMON[@]}" 2>&1 | tee /tmp/altool.log || true
+          if grep -qiE "error" /tmp/altool.log; then
+            echo "--- errors seen; retry with legacy altool path ---"
+            xcrun altool --upload-package "$IPA" --use-old-altool "${COMMON[@]}" 2>&1 | tee /tmp/altool2.log || true
+            grep -qiE "error" /tmp/altool2.log && { echo "::error::both upload attempts failed"; exit 1; }
+          fi
+          echo "altool finished: build $BUILD_NUMBER uploaded (build 24 exists, so this must be NEW). TestFlight processing takes 5-30 min."
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BimmerLive-iOS-IPA-A1
+          path: ios/build/ipa/*.ipa

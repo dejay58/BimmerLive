@@ -32,7 +32,7 @@ jobs:
   #     - uses: actions/checkout@v4
   #     - uses: actions/setup-node@v4
   #       with:
-  #         node-version: 20
+  #         node-version: 22
   #         cache: npm
   #     - name: npm ci
   #       run: npm ci
@@ -78,7 +78,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: npm ci
@@ -146,6 +146,36 @@ jobs:
 
       - name: Expo prebuild (iOS, NO EAS)
         run: npx expo prebuild --platform ios
+
+      - name: Pre-generate ExpoModulesProvider + defuse in-build Configure phase
+        run: |
+          # The "[Expo] Configure project" phase hangs intermittently on the
+          # runners (log stops mid export-list, before the script even starts).
+          # We therefore run the exact same support script STANDALONE (works in
+          # seconds there) and replace the in-build script phase with a no-op
+          # echo, so the hang can not occur inside the archive anymore.
+          cd ios
+          SCRIPT="./Pods/Target Support Files/Pods-BimmerLive/expo-configure-project.sh"
+          if [ -f "$SCRIPT" ]; then
+            echo "--- running provider generation standalone ---"
+            export PODS_ROOT="$PWD/Pods"
+            bash "$SCRIPT" || echo "WARN: standalone provider generation rc=$?"
+            ls -la ExpoModulesProvider.swift 2>/dev/null || echo "WARN: ExpoModulesProvider.swift missing"
+          else
+            echo "WARN: support script not found: $SCRIPT"
+          fi
+          echo "--- defusing in-build phase (pbxproj) ---"
+          python3 - <<'PYEOF'
+          import re
+          p = "BimmerLive.xcodeproj/project.pbxproj"
+          s = open(p).read()
+          pat = re.compile(r'shellScript = "bash -l -c [^;]*;')
+          s2, n = pat.subn("shellScript = \"echo '[Expo] Configure project skipped - provider pre-generated outside xcodebuild'\";", s)
+          print("defused phases:", n)
+          assert n == 1, "expected exactly one bash -l -c phase"
+          open(p, "w").write(s2)
+          PYEOF
+          grep -c "pre-generated outside xcodebuild" BimmerLive.xcodeproj/project.pbxproj
 
       - name: Install provisioning profile
         working-directory: ios

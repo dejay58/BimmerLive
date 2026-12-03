@@ -84,6 +84,22 @@ jobs:
       - name: npm ci
         run: npm ci
 
+      - name: Patch Expo module scan timeout (Gatekeeper assessment under load)
+        run: |
+          # expo-modules-autolinking hardcodes a 5000ms scan timeout; under a full
+          # xcodebuild the Gatekeeper/AMFI assessment of the unsigned ExpoModulesMacros
+          # binary exceeds it -> scan times out / build hangs. Raise to 60s.
+          SCANNER="node_modules/expo-modules-autolinking/lib/platforms/apple/moduleScanner.js"
+          if [ -f "$SCANNER" ]; then
+            sed -i 's/timeout: 5000/timeout: 60000/g; s/timeout:5000/timeout:60000/g' "$SCANNER"
+            echo "patched: $SCANNER"
+            grep -o "timeout: 60000\|timeout:60000" "$SCANNER" | head -1
+          else
+            echo "moduleScanner.js not at expected path - searching and patching all matches"
+            find node_modules/expo-modules-autolinking -name "moduleScanner.js" -exec sed -i 's/timeout: 5000/timeout: 60000/g; s/timeout:5000/timeout:60000/g' {} \;
+            find node_modules/expo-modules-autolinking -name "moduleScanner.js"
+          fi
+
       - name: Import Apple signing certificate
         run: |
           mkdir -p ~/Certificates

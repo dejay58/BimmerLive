@@ -70,8 +70,8 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   # iOS IPA — macOS runner
   # ─────────────────────────────────────────────────────────────
-ios:
-  runs-on: macos-15
+  ios:
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 

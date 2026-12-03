@@ -201,6 +201,9 @@ jobs:
             -k ~/Certificates/cert.keychain \
             -T /usr/bin/codesign
           security default-keychain -s ~/Certificates/cert.keychain
+          # Critical for -exportArchive: without the apple-tool partition list,
+          # the re-sign step can block on a keychain access prompt (headless -> silent hang)
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -k "" ~/Certificates/cert.keychain || true
           security list-keychains
 
       - name: Bump build number (unique per run - ASC build 24 already exists)
@@ -305,6 +308,11 @@ jobs:
           done
           if [ "$OK" -ne 1 ]; then echo "::error::archive did not complete after 3 attempts"; exit 1; fi
           echo "=== exportArchive (with wedge protection) ==="
+          echo "--- export tool prewarm (productbuild/codesign/security) ---"
+          for T in productbuild codesign security; do
+            P=$(xcrun -f "$T" 2>/dev/null || true)
+            if [ -n "$P" ]; then "$P" --help >/dev/null 2>&1 || true; echo "warmed: $T"; fi
+          done || true
           # NOTE: stay under `set +e` for the whole crawl (pkills return 1 when
           # they match nothing and would abort the step under `set -e` - that
           # killed the retry loop once already). Explicit `exit 1` on failure.

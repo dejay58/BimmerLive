@@ -122,6 +122,19 @@ jobs:
             -exportOptionsPlist ../ExportOptions.plist \
             -exportPath build/ipa
 
+      - name: Upload to App Store Connect (TestFlight)
+        working-directory: ios
+        run: |
+          set -e
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_BASE64 }}" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          xcrun altool --upload-app \
+            --type ios \
+            --file build/ipa/BimmerLive.ipa \
+            --apiKey ${{ secrets.ASC_KEY_ID }} \
+            --apiIssuer ${{ secrets.ASC_ISSUER_ID }} \
+            --apiKeyPath ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:

@@ -71,10 +71,19 @@ jobs:
   # iOS IPA — macOS runner
   # ─────────────────────────────────────────────────────────────
   ios:
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.x (Swift 6.2 on macOS 15)
+        run: |
+          ls -d /Applications/Xcode_*.app
+          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "selecting $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          swift --version
 
       - name: Disable Gatekeeper (syspolicyd spawn-wedge under xcodebuild)
         run: |

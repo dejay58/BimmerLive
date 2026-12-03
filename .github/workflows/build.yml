@@ -76,16 +76,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 16.x (Expo SDK 58 needs Xcode 16 — NOT Xcode 26 / Swift 6.2)
+      - name: Select Xcode 26.2 (Expo 58 needs Xcode 26; 26.3 checker regression avoided)
         run: |
           echo "available Xcodes:"; ls -d /Applications/Xcode_*.app 2>/dev/null || true
-          # Expo SDK 58 + expo-modules-jsi does NOT compile under Swift 6.2 (Xcode 26):
-          #   ExpoModulesJSI/.../JavaScriptObject.swift:946:36: error: sending 'slot' risks causing data races
-          #   -> ** ARCHIVE FAILED **
-          # Use the newest Xcode 15/16.x (Swift 5.x) available instead.
-          XC=$(ls -d /Applications/Xcode_1[56]*.app 2>/dev/null | sort -V | tail -1)
+          # Expo SDK 58 requires the Xcode 26 toolchain (Xcode 16 fails at
+          # "Could not resolve package dependencies"). Xcode 26.3 has a Swift
+          # checker regression in expo-modules-jsi -> prefer 26.2, then 26.1,
+          # then newest 26.x. The jsi source patch + SWIFT_STRICT_CONCURRENCY=
+          # minimal (in the archive step) are the second line of defense.
+          XC=$(ls -d /Applications/Xcode_26.2*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_26.1*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$XC" ]; then
-            echo "no Xcode 15/16 found, falling back to current xcode-select default"
+            echo "no Xcode 26 found, falling back to current xcode-select default"
             XC=$(xcode-select -p | sed 's#/Contents/Developer##')
           fi
           echo "selecting $XC"

@@ -45,12 +45,12 @@ jobs:
           node-version: 22
           # no npm cache — cache restore was suspected of wedging the job
 
-      - name: npm ci (hard timeout)
+      - name: npm ci
         run: |
           set -euo pipefail
           echo "starting npm ci at $(date -u +%H:%M:%S)"
-          # 10 min hard timeout; prefer offline after first run
-          timeout 600 npm ci --no-audit --no-fund --loglevel=info 2>&1 | tail -100
+          # macOS has no GNU `timeout`; use plain npm (job timeout guards us)
+          npm ci --no-audit --no-fund
           echo "npm ci done at $(date -u +%H:%M:%S)"
           test -d node_modules/expo
 

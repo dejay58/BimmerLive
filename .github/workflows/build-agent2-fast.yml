@@ -1,0 +1,196 @@
+# BimmerLive — Agent-2 FAST TestFlight (re-sign existing IPA)
+# ─────────────────────────────────────────────────────────────────
+# Umgehung des hängenden xcodebuild-Archives:
+#  1) Lädt das bereits erfolgreiche IPA-Artefakt (Run 47030982155)
+#  2) Bumped CFBundleVersion (ASC max=24 → 100000+run)
+#  3) Signiert neu mit eigenem p12 + matching mobileprovision
+#  4) Hard-gate: embedded.mobileprovision muss drin sein
+#  5) altool → App Store Connect / TestFlight
+#
+# Dispatch-only. Paralleler Wettbewerb zu Agent-1.
+name: Agent2 TF fast-resign
+
+on:
+  workflow_dispatch:
+
+jobs:
+  resign-upload:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - name: Download known-good IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: BimmerLive-iOS-IPA
+          run-id: 47030982155
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./artifact
+
+      - name: Locate IPA
+        id: ipa
+        run: |
+          set -euo pipefail
+          find ./artifact -name "*.ipa" -print
+          IPA=$(find ./artifact -name "*.ipa" | head -1)
+          test -n "$IPA"
+          echo "path=$IPA" >> "$GITHUB_OUTPUT"
+          ls -la "$IPA"
+
+      - name: Import cert + install matching profile
+        run: |
+          set -euo pipefail
+          mkdir -p ~/Certificates ~/Library/MobileDevice/"Provisioning Profiles"
+          echo "${{ secrets.AGENT2_IOS_CERT_BASE64 }}" | base64 -d > ~/Certificates/cert.p12
+          security create-keychain -p "" ~/Certificates/cert.keychain
+          security set-keychain-settings -lut 21600 ~/Certificates/cert.keychain
+          security unlock-keychain -p "" ~/Certificates/cert.keychain
+          security import ~/Certificates/cert.p12 \
+            -P "${{ secrets.AGENT2_IOS_CERT_PASSWORD }}" \
+            -k ~/Certificates/cert.keychain \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security list-keychains -s ~/Certificates/cert.keychain login.keychain
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" ~/Certificates/cert.keychain 2>/dev/null || true
+          echo "${{ secrets.AGENT2_IOS_PROVISIONING_BASE64 }}" | base64 -d \
+            > ~/Library/MobileDevice/"Provisioning Profiles"/BimmerLive.mobileprovision
+          security find-identity -v -p codesigning ~/Certificates/cert.keychain
+
+      - name: Unique build number
+        id: buildnum
+        run: |
+          BUILD=$(( 100000 + ${{ github.run_number }} ))
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD"
+
+      - name: Unzip, bump version, embed profile, re-sign
+        env:
+          BUILD: ${{ steps.buildnum.outputs.build }}
+        run: |
+          set -euo pipefail
+          IPA_IN="${{ steps.ipa.outputs.path }}"
+          WORK=/tmp/resign
+          rm -rf "$WORK"
+          mkdir -p "$WORK"
+          unzip -q "$IPA_IN" -d "$WORK"
+          APP="$WORK/Payload/BimmerLive.app"
+          test -d "$APP"
+
+          # Bump CFBundleVersion (must be unique in ASC; 24 exists)
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP/Info.plist"
+          echo "CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+
+          # Embed matching provisioning profile
+          cp ~/Library/MobileDevice/"Provisioning Profiles"/BimmerLive.mobileprovision \
+             "$APP/embedded.mobileprovision"
+
+          # Entitlements from profile
+          security cms -D -i "$APP/embedded.mobileprovision" > /tmp/prof.plist
+          /usr/libexec/PlistBuddy -c "Print :Entitlements" /tmp/prof.plist > /tmp/ents.xml 2>/dev/null || true
+          # Convert entitlements dict to plist for codesign
+          python3 - <<'PY'
+          import plistlib, subprocess, os
+          with open('/tmp/prof.plist','rb') as f:
+              prof = plistlib.load(f)
+          ents = dict(prof.get('Entitlements') or {})
+          # get-task-allow must be false for distribution
+          ents['get-task-allow'] = False
+          with open('/tmp/entitlements.plist','wb') as f:
+              plistlib.dump(ents, f)
+          print('entitlements:', ents)
+          PY
+
+          # Strip old signature
+          rm -rf "$APP/_CodeSignature"
+          # Remove any stale embedded profile then re-copy after
+          # Sign nested frameworks first, then app
+          if [ -d "$APP/Frameworks" ]; then
+            find "$APP/Frameworks" -name "*.framework" -maxdepth 1 | while read -r fw; do
+              echo "signing $fw"
+              codesign --force --sign "Apple Distribution: Mario Prevolnik (H4JX7W5JSY)" \
+                --timestamp=none "$fw" 2>/dev/null || \
+              codesign --force --sign "Apple Distribution: Mario Prevolnik (H4JX7W5JSY)" "$fw"
+            done
+          fi
+          # Sign other bundles
+          find "$APP" -name "*.bundle" -maxdepth 1 | while read -r b; do
+            codesign --force --sign "Apple Distribution: Mario Prevolnik (H4JX7W5JSY)" "$b" 2>/dev/null || true
+          done
+
+          echo "--- codesign app ---"
+          codesign --force --sign "Apple Distribution: Mario Prevolnik (H4JX7W5JSY)" \
+            --entitlements /tmp/entitlements.plist \
+            --timestamp \
+            "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | head -20
+
+          # Verify embedded profile
+          test -f "$APP/embedded.mobileprovision"
+          echo "embedded profile OK"
+
+          # Repack IPA
+          OUT=/tmp/BimmerLive-resigned.ipa
+          rm -f "$OUT"
+          (cd "$WORK" && zip -qry "$OUT" Payload)
+          ls -la "$OUT"
+          echo "ipa=$OUT" >> "$GITHUB_OUTPUT"
+          # also place in workspace
+          cp "$OUT" "$GITHUB_WORKSPACE/BimmerLive.ipa"
+        id: resign
+
+      - name: VERIFY gate
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/vfy && mkdir /tmp/vfy
+          unzip -q BimmerLive.ipa -d /tmp/vfy
+          test -f /tmp/vfy/Payload/BimmerLive.app/embedded.mobileprovision
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' /tmp/vfy/Payload/BimmerLive.app/Info.plist
+          codesign -dv /tmp/vfy/Payload/BimmerLive.app 2>&1 | head -15
+          echo "VERIFY_OK"
+
+      - name: Upload to TestFlight (altool)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          BUILD: ${{ steps.buildnum.outputs.build }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_BASE64" | base64 -d > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          set +e
+          xcrun altool --upload-package BimmerLive.ipa \
+            --type ios \
+            --apple-id "6839994654" \
+            --bundle-id "at.dronepix.electrified" \
+            --bundle-short-version-string "1.0.0" \
+            --bundle-version "$BUILD" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID" \
+            2>&1 | tee /tmp/altool.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -eq 0 ] && ! grep -qiE "error:|ERROR ITMS" /tmp/altool.log; then
+            echo "UPLOAD_OK"
+            exit 0
+          fi
+          echo "retry --upload-app"
+          set +e
+          xcrun altool --upload-app --type ios --file BimmerLive.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee /tmp/altool2.log
+          RC2=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC2" -eq 0 ] && ! grep -qiE "error:|ERROR ITMS" /tmp/altool2.log; then
+            echo "UPLOAD_OK"
+            exit 0
+          fi
+          echo "::error::upload failed"
+          cat /tmp/altool.log /tmp/altool2.log 2>/dev/null
+          exit 1
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent2-resigned-ipa
+          path: BimmerLive.ipa

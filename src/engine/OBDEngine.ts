@@ -1211,8 +1211,10 @@ export class OBDEngine {
         line.includes('CAN ERROR') ||
         line.includes('BUS INIT') ||
         line.includes('STOPPED');
-      const upLine = line.trim().toUpperCase();
-      const isUdsNegative = this.parseError !== 0 && upLine.startsWith(`${this.obdAddress.toUpperCase()} F1 7F`);
+      // parseFrame() liefert bei 7F-Frames den NRC als POSITIVE Zahl (z.B. 0x31 → 49).
+      // Der alte startsWith("… F1 7F") traf nie, weil das Frame "678 F1 03 7F …" heißt
+      // (Längenbyte dazwischen) → optionalPidFails lief nie → tote DIDs wurden immer gepollt.
+      const isUdsNegative = this.parseError > 0;
       const isSingleNoData = line.includes('NO DATA') || line.includes('ERROR') || line.includes('ALERT');
 
       if (this.parseError === 0) {
@@ -1548,14 +1550,22 @@ export class OBDEngine {
       if (matchedCustom) return;
     }
 
-    // 1b. Temporäre Diagnose-Probe-Kacheln: Rohwert Byte 0 speichern.
+    // 1b. Diagnose-Probe-Kacheln: ersten nicht-null u16 (BE) speichern.
+    // DE85/86/87 beginnen mit 00 00 — Byte0 wäre immer 0 und nutzlos.
     const probeTile = PROBE_TILES.find(
       (p) =>
         p.address.toUpperCase() === addr && p.request.toUpperCase() === cmd
     );
     if (probeTile) {
       if (this.parseError === 0 && this.receiveData.length >= 1) {
-        const raw = this.receiveData[0] & 0xff;
+        let raw = this.receiveData[0] & 0xff;
+        for (let i = 0; i + 1 < this.receiveData.length; i += 2) {
+          const v = ((this.receiveData[i] << 8) | this.receiveData[i + 1]) & 0xffff;
+          if (v !== 0) {
+            raw = v;
+            break;
+          }
+        }
         this.store.setSignal(probeTile.id, { value: raw, status: 1 });
       }
       return;

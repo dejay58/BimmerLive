@@ -72,28 +72,17 @@ export interface ProbeTile {
 }
 
 export const PROBE_TILES: ProbeTile[] = [
-  // ── FOKUSSIERTES PROBE-SET (Priorisierte, kleine Variante) ───────────
-  // Strategie: sensoren nacheinander, max. zwei auf einmal.
-  // 1. Druck (Drucksensor) + Kältemitteltemperatur (Verdampfertemp) — fehlend
-  // 2. Innenraumtemperatur + Kompressorstatus — bereits funktionierend (Referenz)
-  // Recherche-Ergebnis: Drucksensor geht via JBE/BDC (640) + EDME (615/61A),
-  // NICHT direkt an IHKA (678). Daher Punkt-Probes auf allen 3 ECUs.
+  // ── PROBE-SET (Stand 03.12.2026, Log 19:00–19:04) ─────────────────────
+  // 615 EDME:
+  //   DE84 ok (statisch), DE85/86/87 OK — DE86 = Top-Kandidat (Payload variiert)
+  //   DE88–DE8C → 7F 22 31 (NACK) → ENTFERNT
+  // 678: D8D7/D8D9 NACK (nicht im Probe-Set); D85C/D8C5/D92C/D930/D931 ok
+  // 660/640/61A: Nachbarn weiter offen (noch nicht in diesem Log getestet)
 
-  // Log-Analyse 02.12. (Sessions 46c0/355e, Build 22 Broad-Scan):
-  //   VERTEILT (49): 678 D8D7-D8DC, 660 D115/D117/D119, 640 D905/D907/D920, 61A DEA8
-  //   OK (neu gefunden): 615 DE84, 678 D92C/D930/D931, 660 D111/D113/D114/D116/D118, 640 D906, 607 DFA0
-  // ⇒ Nächste Runde: Nachbar-DIDs der ANTWORTENDEN ECUs im Kältemittel-Bereich.
-
-  // ── ① DRUCK / KÄLTEMITTEL — EDME (615), DE8x-Bereich (DE84 ist aktiv!) ──
-  // EDME steuert das Expansionsventil (TVX) → hält Kältemitteldruck/-temp
-  { id: 'probe_615_DE85', label: 'Kälte 615 DE85', request: '22 DE 85', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE86', label: 'Kälte 615 DE86', request: '22 DE 86', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE87', label: 'Kälte 615 DE87', request: '22 DE 87', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE88', label: 'Kälte 615 DE88', request: '22 DE 88', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE89', label: 'Kälte 615 DE89', request: '22 DE 89', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE8A', label: 'Kälte 615 DE8A', request: '22 DE 8A', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE8B', label: 'Kälte 615 DE8B', request: '22 DE 8B', address: '615', unit: 'bar', digits: 1 },
-  { id: 'probe_615_DE8C', label: 'Kälte 615 DE8C', request: '22 DE 8C', address: '615', unit: 'bar', digits: 1 },
+  // ── ① EDME 615 — DE86 zuerst (priorisiert, am vielversprechendsten) ──
+  { id: 'probe_615_DE86', label: 'Kälte 615 DE86', request: '22 DE 86', address: '615', unit: 'raw', digits: 0 },
+  { id: 'probe_615_DE85', label: 'Kälte 615 DE85', request: '22 DE 85', address: '615', unit: 'raw', digits: 0 },
+  { id: 'probe_615_DE87', label: 'Kälte 615 DE87', request: '22 DE 87', address: '615', unit: 'raw', digits: 0 },
 
   // ── ② DRUCK / KÄLTEMITTEL — 61A DEAA-DEAF (DEA7/DEA9 sind aktiv) ─────────
   { id: 'probe_61A_DEAA', label: 'Kälte 61A DEAA', request: '22 DE AA', address: '61A', unit: 'bar', digits: 1 },

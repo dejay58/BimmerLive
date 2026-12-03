@@ -100,6 +100,37 @@ jobs:
             find node_modules/expo-modules-autolinking -name "moduleScanner.js"
           fi
 
+      - name: Fix ExpoModulesMacros Gatekeeper hang (ad-hoc sign + prewarm)
+        run: |
+          # The [Expo] Configure project phase spawns the native scan binary
+          # (expo-modules-macros/apple/ExpoModulesMacros). UNSIGNED binaries on
+          # macOS 26 can get stuck in a slow/uninterruptible Gatekeeper/AMFI
+          # assessment under xcodebuild load -> the phase hangs forever (Node's
+          # execFile timeout cannot kill a process stuck in an uninterruptible
+          # kernel wait, so the promise never settles). Ad-hoc signing switches
+          # the binary to the fast local validation path; a standalone prewarm
+          # exec caches the syspolicyd assessment result per binary.
+          BIN="node_modules/expo-modules-macros/apple/ExpoModulesMacros"
+          if [ -f "$BIN" ]; then
+            echo "binary: $BIN ($(du -h "$BIN" | cut -f1))"
+            xattr -cr "$BIN" || true
+            codesign --force --sign - "$BIN"
+            echo "--- signature after ad-hoc signing ---"
+            codesign -dv "$BIN" 2>&1 | head -4
+            echo "--- prewarm exec (assessment is cached per binary) ---"
+            "$BIN" --help >/dev/null 2>&1 &
+            PID=$!
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              sleep 3
+              kill -0 "$PID" 2>/dev/null || { echo "prewarm finished after ~$((i*3))s"; break; }
+            done
+            kill -9 "$PID" 2>/dev/null || true
+            echo "prewarm done"
+          else
+            echo "ExpoModulesMacros not at $BIN - searching node_modules:"
+            find node_modules -name "ExpoModulesMacros" -type f -exec sh -c 'xattr -cr "{}" || true; codesign --force --sign - "{}" && echo "signed: {}"' \;
+          fi
+
       - name: Import Apple signing certificate
         run: |
           mkdir -p ~/Certificates

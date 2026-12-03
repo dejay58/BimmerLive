@@ -343,18 +343,18 @@ export class OBDEngine {
     // 2 = Charger
     [
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 86', '22 DE 87', '22 DF BB', '22 DF 25',
+      '22 DE 84', '22 DE 85', '22 DE 86', '22 DE 87', '22 DF BB', '22 DF 25',
       'ATCRA61A', 'ATCEA1A', 'ATFCSH6F1', 'ATFCSD1A301000', 'ATFCSM1', '22 DE 6E',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
+      '22 DE 84', '22 DE 85', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
       '22 42 0C', '22 D1 07', '22 D1 12',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
+      '22 DE 84', '22 DE 85', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
       '22 DD C0', '22 DD BC',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
+      '22 DE 84', '22 DE 85', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
       '22 DD 68', '22 DD 69',
     ],
@@ -805,11 +805,15 @@ export class OBDEngine {
       case 'chargerCurrent1':
         if (gen5) {
           add('615', '22 DE 84');
+          add('615', '22 DE 85');
           add('615', '22 DE 86');
           add('615', '22 DE 87');
         } else {
+          // DE85 (Leistung W) antwortet auf i3 — direkter kW-Wert
           add('615', '22 DE 84');
+          add('615', '22 DE 85');
           add('615', '22 DF 25');
+          add('615', '22 DE 86');
           add('615', '22 DE 87');
           add('615', '22 DF BB');
         }
@@ -822,6 +826,7 @@ export class OBDEngine {
           add('615', '22 DE 87');
         } else {
           add('615', '22 DE 84');
+          add('615', '22 DE 85');
           add('615', '22 DF 25');
           add('615', '22 DE 86');
           add('615', '22 DE 87');
@@ -2143,8 +2148,15 @@ export class OBDEngine {
           if (this.isGen5()) this.calcGen5Charger();
           break;
         case '22 DE 85':
+          // Bytes 2..3 = Ladeleistung in W (i3-Live: 0x0021 = 33 W im Leerlauf).
           if (this.parseError === 0 && this.receiveData.length >= 4) {
             this.chargerOutputW = ((this.receiveData[2] << 8) | this.receiveData[3]);
+            // Gen3/4 hat kein calcGen5Charger — Direktwert kW publizieren.
+            // DF BB kann später mit V×I überschreiben, falls dort Spannung/Strom stehen.
+            this.store.setSignal('chargerPower', {
+              value: this.chargerOutputW / 1000.0,
+              status: 1,
+            });
           } else {
             this.chargerOutputW = null;
           }

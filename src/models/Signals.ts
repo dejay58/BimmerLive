@@ -420,8 +420,16 @@ export const SignalRegistry: SignalDef[] = [
     unit: p.unit,
     digits: p.digits,
     tab: 'car' as SignalTab,
-    decode: (d: number[]) =>
-      d.length >= 1 && d[0] < 0xff ? d[0] : null,
+    // Wie OBDEngine-Probe-Handler: erster nicht-null u16 BE
+    // (DE85/86/87 beginnen mit 00 00 — Byte0 wäre immer 0).
+    decode: (d: number[]) => {
+      if (d.length < 1) return null;
+      for (let i = 0; i + 1 < d.length; i += 2) {
+        const v = ((d[i] & 0xff) << 8) | (d[i + 1] & 0xff);
+        if (v !== 0) return v;
+      }
+      return d[0] & 0xff;
+    },
   })),
 ];
 

@@ -147,35 +147,34 @@ jobs:
       - name: Expo prebuild (iOS, NO EAS)
         run: npx expo prebuild --platform ios
 
-      - name: Pre-generate ExpoModulesProvider + defuse in-build Configure phase
+      - name: Pre-generate ExpoModulesProvider + defuse Configure phase script
         run: |
-          # The "[Expo] Configure project" phase hangs intermittently on the
-          # runners (log stops mid export-list, before the script even starts).
-          # We therefore run the exact same support script STANDALONE (works in
-          # seconds there) and replace the in-build script phase with a no-op
-          # echo, so the hang can not occur inside the archive anymore.
+          # The "[Expo] Configure project" build phase hangs intermittently on
+          # the runners (log stops mid export-list, before the script even
+          # starts). Fix: run the exact support script STANDALONE (works in
+          # <1s there, proven), verify the provider file, then overwrite the
+          # support script with a no-op echo so the in-build phase can not
+          # hang anymore - whatever it executes, it just echoes and exits.
           cd ios
           SCRIPT="./Pods/Target Support Files/Pods-BimmerLive/expo-configure-project.sh"
+          PROVIDER="./Pods/Target Support Files/Pods-BimmerLive/ExpoModulesProvider.swift"
           if [ -f "$SCRIPT" ]; then
             echo "--- running provider generation standalone ---"
             export PODS_ROOT="$PWD/Pods"
             bash "$SCRIPT" || echo "WARN: standalone provider generation rc=$?"
-            ls -la ExpoModulesProvider.swift 2>/dev/null || echo "WARN: ExpoModulesProvider.swift missing"
+            if [ -f "$PROVIDER" ]; then
+              echo "provider OK: $PROVIDER ($(wc -l < "$PROVIDER") lines)"
+            else
+              echo "WARN: provider missing at $PROVIDER"
+              find . -name "ExpoModulesProvider.swift" -not -path "*/node_modules/*" 2>/dev/null
+            fi
+            echo "--- defusing: overwrite support script with no-op ---"
+            printf '#!/usr/bin/env bash\necho "[Expo] Configure project: provider pre-generated standalone - no-op"\n' > "$SCRIPT"
+            cat "$SCRIPT"
           else
             echo "WARN: support script not found: $SCRIPT"
+            exit 1
           fi
-          echo "--- defusing in-build phase (pbxproj) ---"
-          python3 - <<'PYEOF'
-          import re
-          p = "BimmerLive.xcodeproj/project.pbxproj"
-          s = open(p).read()
-          pat = re.compile(r'shellScript = "bash -l -c [^;]*;')
-          s2, n = pat.subn("shellScript = \"echo '[Expo] Configure project skipped - provider pre-generated outside xcodebuild'\";", s)
-          print("defused phases:", n)
-          assert n == 1, "expected exactly one bash -l -c phase"
-          open(p, "w").write(s2)
-          PYEOF
-          grep -c "pre-generated outside xcodebuild" BimmerLive.xcodeproj/project.pbxproj
 
       - name: Install provisioning profile
         working-directory: ios

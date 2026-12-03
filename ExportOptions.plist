@@ -8,6 +8,13 @@
     <string>H4JX7W5JSY</string>
     <key>signingStyle</key>
     <string>manual</string>
+    <key>signingCertificate</key>
+    <string>Apple Distribution: Mario Prevolnik (H4JX7W5JSY)</string>
+    <key>provisioningProfiles</key>
+    <dict>
+        <key>at.dronepix.electrified</key>
+        <string>electrified AppStore 2026-11 (eigenes Zertifikat 82D2851C)</string>
+    </dict>
     <key>uploadSymbols</key>
     <false/>
     <key>stripSwiftSymbols</key>

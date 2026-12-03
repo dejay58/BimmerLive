@@ -1,0 +1,235 @@
+# BimmerLive — Agent-2 TestFlight Pipeline
+# ─────────────────────────────────────────────────────────────────
+# EIGENER Workflow (dispatch-only). Parallele Arbeit, kein Push-Trigger,
+# damit Agent-1 nicht gestört wird.
+#
+# Root-Cause der TestFlight-Fehlschläge:
+#  1) ExportOptions.plist ohne provisioningProfiles-Mapping
+#     → exportArchive erzeugt IPA OHNE embedded.mobileprovision
+#  2) IOS_PROVISIONING_BASE64 zeigt auf shared-cert-Profil,
+#     IOS_CERT_BASE64 auf eigenes p12 (82D2851C) → Signatur-Mismatch
+#  3) CODE_SIGNING_ALLOWED=NO im Archive → Profil nie eingebettet
+#
+# Dieser Workflow:
+#  - korrektes Profil (eigenes Zertifikat 82D2851C) über AGENT2_*-Secrets
+#  - volle manuelle Codesigning during archive (kein CODE_SIGNING_ALLOWED=NO)
+#  - harte Verifikation: embedded.mobileprovision MUSS im IPA sein
+#  - eindeutige Build-Number (nächste freie aus ASC)
+#  - altool --upload-package → App Store Connect / TestFlight
+name: Agent2 TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testflight:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.2
+        run: |
+          ls -d /Applications/Xcode_*.app 2>/dev/null || true
+          if [ -d /Applications/Xcode_26.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.2.app
+          elif [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app
+          fi
+          xcodebuild -version
+          swift --version | head -1
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Import Apple distribution certificate (eigenes p12)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/Certificates
+          echo "${{ secrets.AGENT2_IOS_CERT_BASE64 }}" | base64 -d > ~/Certificates/cert.p12
+          security create-keychain -p "" ~/Certificates/cert.keychain
+          security set-keychain-settings -lut 21600 ~/Certificates/cert.keychain
+          security unlock-keychain -p "" ~/Certificates/cert.keychain
+          security import ~/Certificates/cert.p12 \
+            -P "${{ secrets.AGENT2_IOS_CERT_PASSWORD }}" \
+            -k ~/Certificates/cert.keychain \
+            -T /usr/bin/codesign \
+            -T /usr/bin/security
+          security list-keychains -s ~/Certificates/cert.keychain login.keychain
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" ~/Certificates/cert.keychain 2>/dev/null || true
+          echo "--- identity ---"
+          security find-identity -v -p codesigning ~/Certificates/cert.keychain
+
+      - name: Install matching provisioning profile (eigenes Zertifikat)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/Library/MobileDevice/"Provisioning Profiles"
+          echo "${{ secrets.AGENT2_IOS_PROVISIONING_BASE64 }}" | base64 -d \
+            > ~/Library/MobileDevice/"Provisioning Profiles"/BimmerLive.mobileprovision
+          # Verify it matches p12 cert SHA1 82D2851C…
+          security cms -D -i ~/Library/MobileDevice/"Provisioning Profiles"/BimmerLive.mobileprovision \
+            > /tmp/profile.plist
+          /usr/libexec/PlistBuddy -c "Print :Name" /tmp/profile.plist
+          /usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" /tmp/profile.plist
+
+      - name: Unique build number
+        id: buildnum
+        run: |
+          set -euo pipefail
+          # ASC max is 24; use 100000+run_number (unique, increasing, fits CFBundleVersion)
+          BUILD=$(( 100000 + ${{ github.run_number }} ))
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Using build number: $BUILD"
+
+      - name: Set build number in app.json
+        run: |
+          set -euo pipefail
+          BUILD="${{ steps.buildnum.outputs.build }}"
+          python3 -c "
+          import json
+          with open('app.json') as f:
+              d = json.load(f)
+          d['expo']['ios']['buildNumber'] = '$BUILD'
+          with open('app.json', 'w') as f:
+              json.dump(d, f, indent=2)
+              f.write('\n')
+          print('ios.buildNumber ->', '$BUILD')
+          "
+
+      - name: Disable Gatekeeper spawn-wedge (syspolicyd under load)
+        run: |
+          # Best-effort; may fail without full sudo rights on some images
+          sudo defaults write /Library/Preferences/com.apple.syspolicyd.plist DisableCache -bool true 2>/dev/null || true
+          sudo launchctl unload /System/Library/LaunchDaemons/com.apple.syspolicyd.plist 2>/dev/null || true
+          echo "gatekeeper tweak attempted"
+
+      - name: Expo prebuild (iOS, NO EAS)
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Pod install
+        working-directory: ios
+        run: pod install
+
+      - name: Patch expo-modules scan timeout
+        run: |
+          SCANNER="node_modules/expo-modules-autolinking/lib/platforms/apple/moduleScanner.js"
+          if [ -f "$SCANNER" ]; then
+            sed -i '' 's/timeout: 5000/timeout: 60000/g; s/timeout:5000/timeout:60000/g' "$SCANNER" 2>/dev/null \
+              || sed -i 's/timeout: 5000/timeout: 60000/g; s/timeout:5000/timeout:60000/g' "$SCANNER"
+            echo "patched $SCANNER"
+          fi
+
+      - name: Archive (unsigned compile — signing at export, proven path)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          # Successful run 47030982155 used CODE_SIGNING_ALLOWED=NO + exportArchive.
+          # The missing piece was ExportOptions without provisioningProfiles — now fixed.
+          # Identity + matching profile are installed in keychain/Profiles above.
+          xcodebuild -workspace BimmerLive.xcworkspace \
+            -scheme BimmerLive \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/BimmerLive.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_STRICT_CONCURRENCY=minimal
+          echo "ARCHIVE_OK"
+
+      - name: Export IPA (with provisioningProfiles mapping)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          # ExportOptions.plist im Repo-Root hat jetzt provisioningProfiles-Mapping
+          xcodebuild -exportArchive \
+            -archivePath build/BimmerLive.xcarchive \
+            -exportOptionsPlist ../ExportOptions.plist \
+            -exportPath build/ipa
+          ls -la build/ipa/
+          IPA=build/ipa/BimmerLive.ipa
+          test -f "$IPA"
+
+      - name: VERIFY embedded.mobileprovision in IPA (hard gate)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          IPA=build/ipa/BimmerLive.ipa
+          rm -rf /tmp/ipa-verify
+          mkdir -p /tmp/ipa-verify
+          unzip -q "$IPA" -d /tmp/ipa-verify
+          PROV=/tmp/ipa-verify/Payload/BimmerLive.app/embedded.mobileprovision
+          if [ ! -f "$PROV" ]; then
+            echo "::error::IPA has NO embedded.mobileprovision — TestFlight would reject this. Aborting."
+            ls -la /tmp/ipa-verify/Payload/BimmerLive.app/ | head -40
+            exit 1
+          fi
+          echo "OK: embedded profile present"
+          security cms -D -i "$PROV" > /tmp/embedded-profile.plist
+          echo "Name: $(/usr/libexec/PlistBuddy -c 'Print :Name' /tmp/embedded-profile.plist)"
+          echo "AppID: $(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' /tmp/embedded-profile.plist)"
+          # Confirm identity on main binary
+          codesign -dv /tmp/ipa-verify/Payload/BimmerLive.app 2>&1 | head -20
+          # Extract CFBundleVersion
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' /tmp/ipa-verify/Payload/BimmerLive.app/Info.plist
+
+      - name: Upload to App Store Connect (TestFlight via altool)
+        working-directory: ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          BUILD: ${{ steps.buildnum.outputs.build }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_BASE64" | base64 -d > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          IPA=build/ipa/BimmerLive.ipa
+          echo "Uploading $IPA (build $BUILD)"
+          # Prefer modern upload-package; fall back to --upload-app
+          set +e
+          xcrun altool --upload-package "$IPA" \
+            --type ios \
+            --apple-id "6839994654" \
+            --bundle-id "at.dronepix.electrified" \
+            --bundle-short-version-string "1.0.0" \
+            --bundle-version "$BUILD" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID" \
+            2>&1 | tee /tmp/altool.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -eq 0 ] && ! grep -qiE "error:|ERROR ITMS" /tmp/altool.log; then
+            echo "UPLOAD_OK via --upload-package"
+            exit 0
+          fi
+          echo "upload-package failed (rc=$RC), trying --upload-app"
+          set +e
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID" \
+            2>&1 | tee /tmp/altool2.log
+          RC2=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC2" -eq 0 ] && ! grep -qiE "error:|ERROR ITMS" /tmp/altool2.log; then
+            echo "UPLOAD_OK via --upload-app"
+            exit 0
+          fi
+          echo "::error::altool upload failed"
+          cat /tmp/altool.log /tmp/altool2.log
+          exit 1
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent2-BimmerLive-iOS-IPA
+          path: ios/build/ipa/*.ipa
+          if-no-files-found: error

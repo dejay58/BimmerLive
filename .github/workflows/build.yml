@@ -87,9 +87,14 @@ jobs:
         run: |
           mkdir -p ~/Certificates
           echo "${{ secrets.IOS_CERT_BASE64 }}" | base64 -d > ~/Certificates/cert.p12
+          # login.keychain existiert auf Runnern nicht zuverlässig - eigene Keychain
+          security create-keychain -p "" ~/Certificates/cert.keychain
           security import ~/Certificates/cert.p12 \
             -P "${{ secrets.IOS_CERT_PASSWORD }}" \
-            -T /Users/runner/Library/Keychains/login.keychain
+            -k ~/Certificates/cert.keychain \
+            -T /usr/bin/codesign
+          security default-keychain -s ~/Certificates/cert.keychain
+          security list-keychains
 
       - name: Expo prebuild (iOS, NO EAS)
         run: npx expo prebuild --platform ios --no-install

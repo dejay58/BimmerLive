@@ -72,15 +72,13 @@ export interface ProbeTile {
 }
 
 export const PROBE_TILES: ProbeTile[] = [
-  // ── PROBE-SET (Stand 03.12.2026, Logs 19:00 + 21:02, Build 100004) ──────
-  // 615 EDME:
-  //   DE84 ok (statisch, Ladezustand); DE85/86/87 OK
-  //   DE86 = chargerVoltage1 (Bytes 0–1); Bytes 2–3 = 0x1068=4200 stabil (roh)
+  // ── PROBE-SET (Stand 04.12.2026, Log 07:16, Build 100006) ───────────────
+  // 615 EDME: DE84–87 ok; DE86 Bytes 2–3 = 0x1068=4200 stabil (ISTA-Feld)
   //   DE88–DE8C → 7F 22 31 → ENTFERNT (früherer Stand)
   // 61A: DEA7/DEAE ok; DEAA/AB/AC/AF → 7F 22 31 → ENTFERNT
-  //   DEAE: 44-Byte-Array (u16-Kette, teils 0xFFFF) — Roh-Probe
   // 678: D8D7/D8D9 nach 3 Fails optional gestoppt; D85C/D8C5/D92C/D930/D931 ok
   // 660: D115/D117/D119 NACK → optional gestoppt; D113 Referenz ok
+  // 640: D908–D911 alle 7F 22 31 → ENTFERNT (07:16-Log)
 
   // ── ① EDME/KLE 615 — DE86 zuerst (priorisiert) ─────────────────────────
   { id: 'probe_615_DE86', label: 'Lade 615 DE86', request: '22 DE 86', address: '615', unit: 'raw', digits: 0 },
@@ -90,11 +88,8 @@ export const PROBE_TILES: ProbeTile[] = [
   // ── ② EME 61A — nur DEAE (44-Byte-Array); tote DEAA/AB/AC/AF raus ──────
   { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
 
-  // ── ③ DRUCK / KÄLTEMITTEL — 640 D9xx-Nachbarn (D906 ist aktiv) ───────────
-  { id: 'probe_640_D908', label: 'Kälte 640 D908', request: '22 D9 08', address: '640', unit: '°C', digits: 1 },
-  { id: 'probe_640_D909', label: 'Kälte 640 D909', request: '22 D9 09', address: '640', unit: '°C', digits: 1 },
-  { id: 'probe_640_D910', label: 'Kälte 640 D910', request: '22 D9 10', address: '640', unit: 'bar', digits: 1 },
-  { id: 'probe_640_D911', label: 'Kälte 640 D911', request: '22 D9 11', address: '640', unit: 'bar', digits: 1 },
+  // ── ③ DRUCK / KÄLTEMITTEL — 640 D908–D911 alle 7F 22 31 (07:16-Log) ──
+  //    tot → entfernt; IHKA-Druck aus ISTA übernehmen
 
   // ── ④ INNERENRAUMTEMPERATUR — funktionierend, als Referenz behalten ──
   { id: 'probe_678_D85C', label: 'Innen 678 D85C', request: '22 D8 5C', address: '678', unit: '°C', digits: 1 },

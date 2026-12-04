@@ -297,7 +297,8 @@ export const SignalRegistry: SignalDef[] = [
     unit: '°C',
     digits: 1,
     tab: 'battery',
-    decode: (d) => (d.length >= 6 ? toInt16(d[0], d[1]) / 100.0 : null),
+    // /10 (Referenz i3 Battery Check: 09 0E 09 58 09 3E → avg 23.7 °C)
+    decode: (d) => (d.length >= 6 ? toInt16(d[0], d[1]) / 10.0 : null),
   },
   {
     id: 'batteryTempMax',
@@ -306,7 +307,7 @@ export const SignalRegistry: SignalDef[] = [
     unit: '°C',
     digits: 1,
     tab: 'battery',
-    decode: (d) => (d.length >= 6 ? toInt16(d[2], d[3]) / 100.0 : null),
+    decode: (d) => (d.length >= 6 ? toInt16(d[2], d[3]) / 10.0 : null),
   },
   {
     id: 'batteryTempAvg',
@@ -315,7 +316,7 @@ export const SignalRegistry: SignalDef[] = [
     unit: '°C',
     digits: 1,
     tab: 'battery',
-    decode: (d) => (d.length >= 6 ? toInt16(d[4], d[5]) / 100.0 : null),
+    decode: (d) => (d.length >= 6 ? toInt16(d[4], d[5]) / 10.0 : null),
   },
   {
     id: 'cellVoltageMin',

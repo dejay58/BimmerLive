@@ -244,7 +244,12 @@ jobs:
           chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           IPA=build/ipa/BimmerLive.ipa
           echo "Uploading $IPA (build $BUILD)"
-          # Prefer modern upload-package; fall back to --upload-app
+          # NOTE: altool prints benign "ERROR: [ContentDelivery.Uploader] Failed to
+          # create URL for 'CDUploaderStateInfoResumeFilePath'" lines DURING a
+          # successful upload. Do NOT treat any "error:" substring as failure.
+          # Success = rc==0 AND "UPLOAD SUCCEEDED" present in the log.
+          # "Redundant Binary Upload" (ITMS-90189) means ASC already accepted this
+          # build number -> also a success (no second upload needed).
           set +e
           xcrun altool --upload-package "$IPA" \
             --type ios \
@@ -257,10 +262,15 @@ jobs:
             2>&1 | tee /tmp/altool.log
           RC=${PIPESTATUS[0]}
           set -e
-          if [ "$RC" -eq 0 ] && ! grep -qiE "error:|ERROR ITMS" /tmp/altool.log; then
-            echo "UPLOAD_OK via --upload-package"
+          if [ "$RC" -eq 0 ] && grep -q "UPLOAD SUCCEEDED" /tmp/altool.log; then
+            echo "UPLOAD_OK via --upload-package (rc=$RC, UPLOAD SUCCEEDED present)"
             exit 0
           fi
+          if grep -qE "90189|Redundant Binary Upload" /tmp/altool.log; then
+            echo "UPLOAD_OK: build $BUILD already accepted by App Store Connect (redundant = already present)"
+            exit 0
+          fi
+          # Genuine failure on package upload: try --upload-app fallback (skip if redundant).
           echo "upload-package failed (rc=$RC), trying --upload-app"
           set +e
           xcrun altool --upload-app \
@@ -271,8 +281,12 @@ jobs:
             2>&1 | tee /tmp/altool2.log
           RC2=${PIPESTATUS[0]}
           set -e
-          if [ "$RC2" -eq 0 ] && ! grep -qiE "error:|ERROR ITMS" /tmp/altool2.log; then
+          if [ "$RC2" -eq 0 ] && grep -q "UPLOAD SUCCEEDED" /tmp/altool2.log; then
             echo "UPLOAD_OK via --upload-app"
+            exit 0
+          fi
+          if grep -qE "90189|Redundant Binary Upload" /tmp/altool2.log; then
+            echo "UPLOAD_OK: build $BUILD already accepted by App Store Connect (redundant = already present)"
             exit 0
           fi
           echo "::error::altool upload failed"

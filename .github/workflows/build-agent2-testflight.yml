@@ -23,20 +23,30 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-26-intel
-    timeout-minutes: 90
+    # xcode-27 runner image (arm64, GA since 2026-10-15) ships Xcode 27 / iOS 27 SDK.
+    # Required to clear Apple ITMS-90725 (from Apr 2027, uploads must use iOS 27 SDK).
+    # Previous macos-26-intel image topped out at Xcode 26.6 / iOS 26.5 SDK → warning.
+    runs-on: xcode-27
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 26.2
+      - name: Select Xcode 27 (iOS 27 SDK) + log toolchain
         run: |
-          ls -d /Applications/Xcode_*.app 2>/dev/null || true
-          if [ -d /Applications/Xcode_26.2.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.2.app
-          elif [ -d /Applications/Xcode_26.6.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.6.app
+          set -euo pipefail
+          # xcode-27 image ships Xcode 27 (iOS 27 SDK). Pick the highest installed
+          # Xcode explicitly so the build SDK is deterministic and ITMS-90725 clears.
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Selected Xcode app: ${XCODE_APP:-<none>}"
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP"
           fi
+          sudo xcodebuild -license accept 2>/dev/null || true
+          echo "--- xcodebuild -version ---"
           xcodebuild -version
+          echo "--- iOS SDK version (must be 27.x to clear 90725) ---"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-build-version
           swift --version | head -1
 
       - name: Setup Node 22
@@ -54,7 +64,7 @@ jobs:
           echo "npm ci done at $(date -u +%H:%M:%S)"
           test -d node_modules/expo
 
-      - name: Patch expo-modules-jsi sending-checker (Xcode 26.3 Swift 6.2.4)
+      - name: Patch expo-modules-jsi sending-checker (Swift 6.x strict-concurrency)
         run: |
           # Xcode 26.x Swift flags the raw-pointer transfer into the
           # JavaScriptActor-isolated closure in JavaScriptObject.swift:946
@@ -227,6 +237,8 @@ jobs:
           BUILD: ${{ steps.buildnum.outputs.build }}
         run: |
           set -euo pipefail
+          echo "--- altool availability (Xcode 27 keeps altool) ---"
+          xcrun altool --help 2>&1 | head -5 || true
           mkdir -p ~/.appstoreconnect/private_keys
           echo "$ASC_KEY_BASE64" | base64 -d > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"

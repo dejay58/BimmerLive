@@ -1793,17 +1793,18 @@ export class OBDEngine {
           }
           break;
         case '22 DD C0':
-          // Skalierung /10 (nicht /100): Referenz i3 Battery Check
-          // 22DDC0 … 09 0E 09 58 09 3E → avg 23.7°C; i3-Morgen FF80/FF9C/FF9B → −12.8/−10.0 °C
+          // Skalierung /100 (NICHT /10): Referenz i3 Battery Check
+          // 22DDC0 … 09 0E 09 58 09 3E → s16 2318/2392/2366 → 23.2/23.9/23.7 °C (avg ≈23.6, passt zum Thread "23.7")
+          // i3-Morgen FF80/FF9C/FF9B → s16 −128/−100/−101 → −1.3/−1.0/−1.0 °C (plausibel bei 19–20 °C Innenraum)
           if (this.parseError === 0 && this.receiveData.length >= 4) {
-            const tMin = toInt16(this.receiveData[0], this.receiveData[1]) / 10.0;
-            const tMax = toInt16(this.receiveData[2], this.receiveData[3]) / 10.0;
+            const tMin = toInt16(this.receiveData[0], this.receiveData[1]) / 100.0;
+            const tMax = toInt16(this.receiveData[2], this.receiveData[3]) / 100.0;
             this.store.setSignal('batteryTempMin', { value: tMin, status: 1 });
             this.store.setSignal('batteryTempMax', { value: tMax, status: 1 });
             // iX3 / i5 liefern nur 4 Bytes (min, max); iX / iX1 liefern 6 (inkl. avg)
             const tAvg =
               this.receiveData.length >= 6
-                ? toInt16(this.receiveData[4], this.receiveData[5]) / 10.0
+                ? toInt16(this.receiveData[4], this.receiveData[5]) / 100.0
                 : (tMin + tMax) / 2.0;
             this.store.setSignal('batteryTempAvg', { value: tAvg, status: 1 });
           } else {

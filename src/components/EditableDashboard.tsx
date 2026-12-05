@@ -20,6 +20,7 @@ import {
 } from '../hooks/useEngine';
 import {
   CARD_CATALOG,
+  CATEGORY_META,
   dashboardConfigStore,
   DashboardTab,
   ResolvedCard,
@@ -68,6 +69,16 @@ function formatChargingState(state: OBDSignal | undefined): string {
   }
 }
 
+/**
+ * Label-Färbung nach Kategorie: `unknown` → gelb „unsicher", `missing` →
+ * orange „noch nicht gefunden", `final` → Standardfarbe.
+ */
+function labelColor(card: ResolvedCard): { color: string } | undefined {
+  if (card.category === 'unknown') return { color: AppTheme.yellow };
+  if (card.category === 'missing') return { color: AppTheme.orange };
+  return undefined;
+}
+
 // ── Einzelne Telemetrie-Inhalte (reaktiv je Signal abonniert) ─────────────
 
 function SignalValueBody({ card }: { card: ResolvedCard }) {
@@ -82,7 +93,7 @@ function SignalValueBody({ card }: { card: ResolvedCard }) {
     const activeColor = card.heroAccent ? AppTheme.accent : AppTheme.foreground;
     return (
       <View style={styles.largeBody}>
-        <Text style={styles.labelCenter} numberOfLines={1}>
+        <Text style={[styles.labelCenter, labelColor(card)]} numberOfLines={1}>
           {card.label.toUpperCase()}
         </Text>
         <Text
@@ -102,7 +113,7 @@ function SignalValueBody({ card }: { card: ResolvedCard }) {
 
   return (
     <View style={styles.smallBody}>
-      <Text style={styles.label} numberOfLines={2}>
+      <Text style={[styles.label, labelColor(card)]} numberOfLines={2}>
         {card.label.toUpperCase()}
       </Text>
       <View style={styles.valueRow}>
@@ -131,7 +142,7 @@ function ChargingStateBody({ card }: { card: ResolvedCard }) {
   if (card.size === 'large') {
     return (
       <View style={styles.largeBody}>
-        <Text style={styles.labelCenter}>{card.label.toUpperCase()}</Text>
+        <Text style={[styles.labelCenter, labelColor(card)]}>{card.label.toUpperCase()}</Text>
         <Text
           style={[
             styles.stateLargeValue,
@@ -153,7 +164,7 @@ function ChargingStateBody({ card }: { card: ResolvedCard }) {
 
   return (
     <View style={styles.smallBody}>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, labelColor(card)]} numberOfLines={1}>
         {card.label.toUpperCase()}
       </Text>
       <Text
@@ -182,7 +193,7 @@ function VinBody({ card }: { card: ResolvedCard }) {
   if (card.size === 'large') {
     return (
       <View style={styles.infoLargeBody}>
-        <Text style={styles.label}>{card.label.toUpperCase()}</Text>
+        <Text style={[styles.label, labelColor(card)]}>{card.label.toUpperCase()}</Text>
         <Text
           style={[
             styles.infoLargeValue,
@@ -199,7 +210,7 @@ function VinBody({ card }: { card: ResolvedCard }) {
 
   return (
     <View style={styles.smallBody}>
-      <Text style={styles.label}>{card.label.toUpperCase()}</Text>
+      <Text style={[styles.label, labelColor(card)]}>{card.label.toUpperCase()}</Text>
       <Text
         style={[
           styles.vinSmallValue,
@@ -221,7 +232,7 @@ function FinishTimeBody({ card }: { card: ResolvedCard }) {
   if (card.size === 'large') {
     return (
       <View style={styles.largeBody}>
-        <Text style={styles.labelCenter}>{card.label.toUpperCase()}</Text>
+        <Text style={[styles.labelCenter, labelColor(card)]}>{card.label.toUpperCase()}</Text>
         <Text
           style={[
             styles.stateLargeValue,
@@ -236,7 +247,7 @@ function FinishTimeBody({ card }: { card: ResolvedCard }) {
 
   return (
     <View style={styles.smallBody}>
-      <Text style={styles.label}>{card.label.toUpperCase()}</Text>
+      <Text style={[styles.label, labelColor(card)]}>{card.label.toUpperCase()}</Text>
       <Text
         style={[
           styles.smallValue,
@@ -266,7 +277,7 @@ function AcCompressorBody({ card }: { card: ResolvedCard }) {
   if (card.size === 'large') {
     return (
       <View style={styles.largeBody}>
-        <Text style={styles.labelCenter}>{card.label.toUpperCase()}</Text>
+        <Text style={[styles.labelCenter, labelColor(card)]}>{card.label.toUpperCase()}</Text>
         <View style={styles.statusInlineRow}>
           {available && (
             <View
@@ -287,7 +298,7 @@ function AcCompressorBody({ card }: { card: ResolvedCard }) {
 
   return (
     <View style={styles.smallBody}>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, labelColor(card)]} numberOfLines={1}>
         {card.label.toUpperCase()}
       </Text>
       <View style={styles.statusInlineRow}>
@@ -339,7 +350,7 @@ function AirRecircBody({ card }: { card: ResolvedCard }) {
   if (card.size === 'large') {
     return (
       <View style={styles.largeBody}>
-        <Text style={styles.labelCenter}>{card.label.toUpperCase()}</Text>
+        <Text style={[styles.labelCenter, labelColor(card)]}>{card.label.toUpperCase()}</Text>
         <Text
           style={[styles.stateLargeValue, { color: mainColor }]}
           numberOfLines={1}
@@ -354,7 +365,7 @@ function AirRecircBody({ card }: { card: ResolvedCard }) {
 
   return (
     <View style={styles.smallBody}>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, labelColor(card)]} numberOfLines={1}>
         {card.label.toUpperCase()}
       </Text>
       <Text
@@ -973,29 +984,42 @@ export function EditableDashboard({ tab }: { tab: DashboardTab }) {
           </View>
         )}
 
-        {/* 2-Spalten-Raster mit freier Mischung aus Klein (50 %) & Groß (100 %) */}
+        {/* 2-Spalten-Raster mit freier Mischung aus Klein (50 %) & Groß (100 %)
+            Kacheln sind nach Kategorie sortiert (Final → Unsicher → Nicht gefunden);
+            vor jeder neuen Kategorie kommt ein Abschnitts-Header. */}
         <View onLayout={handleGridLayout} style={styles.gridContainer}>
           {cards.map((card, idx) => (
-            <DashboardTile
-              key={card.id}
-              card={card}
-              index={idx}
-              total={cards.length}
-              currentTab={tab}
-              editMode={editMode}
-              pixelWidth={card.size === 'large' ? largePixelWidth : smallPixelWidth}
-              isDragged={draggedId === card.id}
-              isDropTarget={
-                draggedId !== null && draggedId !== card.id && hoverIndex === idx
-              }
-              onLayoutCard={handleCardLayout}
-              onBeginDrag={beginDrag}
-              onMoveDrag={moveDrag}
-              onEndDrag={endDrag}
-              onMoveToTabWithToast={handleMoveToTabWithToast}
-              onHideWithToast={handleHideWithToast}
-              onOpenChart={setChartCard}
-            />
+            <React.Fragment key={card.id}>
+              {(idx === 0 || cards[idx - 1].category !== card.category) && (
+                <View style={styles.categoryHeader}>
+                  <Text style={styles.categoryHeaderTitle}>
+                    {CATEGORY_META[card.category].label}
+                  </Text>
+                  <Text style={styles.categoryHeaderHint}>
+                    {CATEGORY_META[card.category].hint}
+                  </Text>
+                </View>
+              )}
+              <DashboardTile
+                card={card}
+                index={idx}
+                total={cards.length}
+                currentTab={tab}
+                editMode={editMode}
+                pixelWidth={card.size === 'large' ? largePixelWidth : smallPixelWidth}
+                isDragged={draggedId === card.id}
+                isDropTarget={
+                  draggedId !== null && draggedId !== card.id && hoverIndex === idx
+                }
+                onLayoutCard={handleCardLayout}
+                onBeginDrag={beginDrag}
+                onMoveDrag={moveDrag}
+                onEndDrag={endDrag}
+                onMoveToTabWithToast={handleMoveToTabWithToast}
+                onHideWithToast={handleHideWithToast}
+                onOpenChart={setChartCard}
+              />
+            </React.Fragment>
           ))}
         </View>
 
@@ -1123,6 +1147,22 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: GRID_GAP,
     alignItems: 'stretch',
+  },
+  categoryHeader: {
+    width: '100%',
+    marginTop: spacing.sm,
+    marginBottom: 2,
+  },
+  categoryHeaderTitle: {
+    color: AppTheme.foreground,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
+  categoryHeaderHint: {
+    color: AppTheme.foregroundDim,
+    fontSize: 11,
+    marginTop: 2,
   },
   fallbackSmallWidth: {
     width: '48%',

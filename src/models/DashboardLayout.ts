@@ -10,12 +10,42 @@ export type CardKind =
   | 'acCompressor'
   | 'airRecirc';
 
+/**
+ * Kategorisierung der Kacheln (Ordnung im Dashboard):
+ * - `final`:   funktioniert, Bedeutung gesichert (ISTA/Logs bestätigt)
+ * - `unknown`: Werte kommen, aber die Bedeutung ist nicht bestätigt → gelb „unsicher"
+ * - `missing`: Quelle/DID noch nicht gefunden (NACK oder noch nicht zugeordnet)
+ */
+export type CardCategory = 'final' | 'unknown' | 'missing';
+
+/** Anzeigereihenfolge der Kategorien (Final oben). */
+export const CATEGORY_ORDER: CardCategory[] = ['final', 'unknown', 'missing'];
+
+export const CATEGORY_META: Record<
+  CardCategory,
+  { label: string; hint: string }
+> = {
+  final: {
+    label: '✅ FINAL — gesicherte Werte',
+    hint: 'funktioniert, Bedeutung bestätigt',
+  },
+  unknown: {
+    label: '⚠ UNSICHER — Wert da, Bedeutung unbelegt',
+    hint: 'gelb = wir wissen (noch), was der Wert wirklich ist',
+  },
+  missing: {
+    label: '🔍 NICHT GEFUNDEN — Quelle gesucht',
+    hint: 'wartet auf ISTA / richtiges DID',
+  },
+};
+
 export interface CardCatalogItem {
   id: string;
   label: string;
   unit: string;
   digits: number;
   kind: CardKind;
+  category: CardCategory;
   defaultTab: DashboardTab;
   defaultSize: CardSize;
   /** Akzentfarbe im Groß-Modus (z. B. Geschwindigkeit / Ladezustand). */
@@ -91,12 +121,13 @@ export const PROBE_TILES: ProbeTile[] = [
   // ── ③ DRUCK / KÄLTEMITTEL — 640 D908–D911 alle 7F 22 31 (07:16-Log) ──
   //    tot → entfernt; IHKA-Druck aus ISTA übernehmen
 
-  // ── ④ INNERENRAUMTEMPERATUR — funktionierend, als Referenz behalten ──
-  { id: 'probe_678_D85C', label: 'Innen 678 D85C', request: '22 D8 5C', address: '678', unit: '°C', digits: 1 },
+  // ── ④ INNENRAUMTEMPERATUR ─────────────────────────────────────────────
+  //    D85C-Probe ENTFERNT (05.12): did ist identisch mit der interiorTemp-
+  //    Signalkachel (Doppel-Poll). D113 behalten als Roh-Referenz.
   { id: 'probe_660_D113', label: 'Innen 660 D113', request: '22 D1 13', address: '660', unit: '°C', digits: 1 },
 
-  // ── ⑤ KOMPRESSORENSTATUS — funktionierend, als Referenz behalten ────
-  { id: 'probe_678_D8C5', label: 'Kompr 678 D8C5', request: '22 D8 C5', address: '678', unit: '', digits: 0 },
+  // ── ⑤ KOMPRESSORENSTATUS ─────────────────────────────────────────────
+  //    D8C5-Probe ENTFERNT (05.12): identisch mit der acCompressor-Kachel.
 ];
 
 /**
@@ -107,6 +138,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   // ── Standard-Tab: Car ──────────────────────────────────────
   {
     id: 'speed',
+    category: 'final',
     label: 'Geschwindigkeit',
     unit: 'km/h',
     digits: 0,
@@ -117,6 +149,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'auTemp',
+    category: 'final',
     label: 'Außentemperatur',
     unit: '°C',
     digits: 1,
@@ -126,6 +159,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'interiorTemp',
+    category: 'final',
     label: 'Innenraumtemp.',
     unit: '°C',
     digits: 1,
@@ -135,6 +169,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'acPressure',
+    category: 'missing',
     label: 'Klimakompressor Druck (HD)',
     unit: 'bar',
     digits: 1,
@@ -144,6 +179,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'evapTemp',
+    category: 'unknown',
     label: 'Verdampfer- / Kältemitteltemp.',
     unit: '°C',
     digits: 1,
@@ -153,6 +189,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'acCompressor',
+    category: 'final',
     label: 'Klimakompressor',
     unit: '',
     digits: 0,
@@ -163,6 +200,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'airRecirc',
+    category: 'final',
     label: 'Lüftung / Umluft',
     unit: '',
     digits: 0,
@@ -172,6 +210,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'auxPower',
+    category: 'final',
     label: 'Verbraucher-Leistung',
     unit: 'kW',
     digits: 2,
@@ -185,11 +224,26 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     unit: '°C',
     digits: 1,
     kind: 'signal',
+    category: 'unknown',
+    defaultTab: 'car',
+    defaultSize: 'small',
+  },
+  {
+    // Platzhalter: pollt bewusst NICHTS – zeigt die offene ISTA-Suche nach
+    // Rotor/Aktor/Stator-Temperatur im EME (61A). Wert kommt, wenn ISTA das
+    // richtige DID geliefert hat.
+    id: 'motorTempEME',
+    label: 'EME Rotor/Aktor/Stator',
+    unit: '°C',
+    digits: 1,
+    kind: 'signal',
+    category: 'missing',
     defaultTab: 'car',
     defaultSize: 'small',
   },
   {
     id: 'vin',
+    category: 'final',
     label: 'VIN',
     unit: '',
     digits: 0,
@@ -201,6 +255,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   // ── Standard-Tab: Batterie ─────────────────────────────────
   {
     id: 'soc',
+    category: 'final',
     label: 'SOC Netto',
     unit: '%',
     digits: 1,
@@ -210,6 +265,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'socHv',
+    category: 'final',
     label: 'SOC Brutto',
     unit: '%',
     digits: 1,
@@ -219,6 +275,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'soh',
+    category: 'final',
     label: 'SOH',
     unit: '%',
     digits: 0,
@@ -228,6 +285,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'rangeElectric',
+    category: 'final',
     label: 'Reichweite',
     unit: 'km',
     digits: 0,
@@ -237,6 +295,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryVoltage',
+    category: 'final',
     label: 'Spannung',
     unit: 'V',
     digits: 1,
@@ -246,6 +305,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryCurrent',
+    category: 'final',
     label: 'Strom',
     unit: 'A',
     digits: 1,
@@ -255,6 +315,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryPower',
+    category: 'final',
     label: 'Leistung',
     unit: 'kW',
     digits: 1,
@@ -264,6 +325,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'drivePower',
+    category: 'final',
     label: 'Antriebsleistung',
     unit: 'kW',
     digits: 1,
@@ -273,6 +335,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryCapacity',
+    category: 'final',
     label: 'Kapazität',
     unit: 'Ah',
     digits: 1,
@@ -282,6 +345,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryTempMin',
+    category: 'final',
     label: 'Batt.-Temp. Min',
     unit: '°C',
     digits: 1,
@@ -291,6 +355,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryTempMax',
+    category: 'final',
     label: 'Batt.-Temp. Max',
     unit: '°C',
     digits: 1,
@@ -300,6 +365,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'batteryTempAvg',
+    category: 'final',
     label: 'Batt.-Temp. Ø',
     unit: '°C',
     digits: 1,
@@ -309,6 +375,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'cellVoltageMin',
+    category: 'final',
     label: 'Zellspannung Min',
     unit: 'V',
     digits: 3,
@@ -318,6 +385,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'cellVoltageMax',
+    category: 'final',
     label: 'Zellspannung Max',
     unit: 'V',
     digits: 3,
@@ -327,6 +395,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'cellVoltageAvg',
+    category: 'unknown',
     label: 'Zellspannung Ø',
     unit: 'V',
     digits: 3,
@@ -338,6 +407,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   // ── Standard-Tab: Ladegerät ────────────────────────────────
   {
     id: 'chargingState',
+    category: 'final',
     label: 'Ladezustand',
     unit: '',
     digits: 0,
@@ -348,6 +418,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'chargerPower',
+    category: 'final',
     label: 'Ladeleistung',
     unit: 'kW',
     digits: 1,
@@ -357,6 +428,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'chargerVoltage1',
+    category: 'final',
     label: 'Ph1-Spannung',
     unit: 'V',
     digits: 1,
@@ -366,6 +438,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'chargerCurrent1',
+    category: 'final',
     label: 'Ph1-Strom',
     unit: 'A',
     digits: 1,
@@ -375,6 +448,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'chargerFinishTime',
+    category: 'final',
     label: 'Ladeende',
     unit: '',
     digits: 0,
@@ -392,6 +466,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     unit: p.unit,
     digits: p.digits,
     kind: 'signal' as const,
+    category: 'unknown' as const,
     defaultTab: 'car' as const,
     defaultSize: 'small' as const,
   })),
@@ -688,6 +763,12 @@ class DashboardConfigStore {
         hidden: Boolean(p.hidden),
       });
     }
+    // Kategorien-Ordnung: Final oben, dann Unsicher, dann Nicht gefunden.
+    // stabile Sortierung → Reihenfolge innerhalb einer Kategorie bleibt erhalten.
+    out.sort(
+      (a, b) =>
+        CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category)
+    );
     return out;
   }
 

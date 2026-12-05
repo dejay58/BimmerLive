@@ -312,102 +312,73 @@ export class OBDEngine {
     '22 D1 07', // Kombi/Headunit Probe: 660 (KOMBI) oder bei iX1/iX2 → 663 (HU_MGU)
   ];
 
+  // Dedupliziert am 05.12: früher liefen dieselben DIDs mehrfach pro Cycle
+  // (Car: 22 D1 07 4×, Battery: DD 68/69 3×, Charger: DE84-87/DFBB/DF25 4×)
+  // – das hat den Bus unnötig geflutet ("zu viele Requests → keine Daten").
+  // Jetzt: jeder PID 1× (Car behält 22 D1 07 2× als Tempo-Frischhalte).
+  // D113/D114 sind raus aus dem Base – sie kommen bei Bedarf dynamisch über
+  // die sichtbaren Kacheln dazu (interiorTemp-Fallback, motorTemp-Kachel).
   private static baseCycleSequences: string[][] = [
     // 0 = Car
     [
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
-      '22 D1 07', '22 D1 12', '22 D1 13', '22 D1 14', '22 D1 07',
+      '22 D1 07', '22 D1 12',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD C0', '22 DD BC',
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
+      '22 DD C0', '22 DD BC', '22 DD 68', '22 DD 69',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1', '22 DE 84',
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD 68', '22 DD 69',
     ],
     // 1 = Battery
     [
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 12',
+      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
+      '22 D1 12', '22 42 0C', '22 D1 07',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD 68', '22 DD 69', '22 DD BC',
+      '22 DD 68', '22 DD 69', '22 DD BC', '22 DD C0', '22 DF A0', '22 DD C4', '22 DD BF',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1', '22 DE 84',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD C0', '22 DF A0',
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 42 0C',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD 68', '22 DD 69',
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD C4', '22 DD BF',
     ],
     // 2 = Charger
     [
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
       '22 DE 84', '22 DE 85', '22 DE 86', '22 DE 87', '22 DF BB', '22 DF 25',
       'ATCRA61A', 'ATCEA1A', 'ATFCSH6F1', 'ATFCSD1A301000', 'ATFCSM1', '22 DE 6E',
-      'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 85', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
       '22 42 0C', '22 D1 07', '22 D1 12',
-      'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 85', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD C0', '22 DD BC',
-      'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 85', '22 DF 25', '22 DE 86', '22 DE 87', '22 DF BB',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD 68', '22 DD 69',
+      '22 DD C0', '22 DD BC', '22 DD 68', '22 DD 69',
     ],
   ];
 
   // Gen-5-Basispersen (i4 / iX / iX3 / iX1 / i5): SME nutzt die neuen E5xx-DIDs,
   // Kombi/Headunit adressiert 660 (oder 663 bei iX1/iX2), Laden via DE85/86/87.
   // Platzhalter '660' / '60300800' werden zur Laufzeit durch kombiAddress ersetzt.
+  // Gen5 analog dedupliziert (05.12): Blöcke zusammengelegt, jeder PID 1×.
   private static gen5BaseCycleSequences: string[][] = [
     // 0 = Car
     [
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
-      '22 D1 07', '22 D1 12', '22 D1 13', '22 D1 07',
+      '22 D1 07', '22 D1 12',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
       '22 E5 CE', '22 E5 C7', '22 E5 4D', '22 E5 61', '22 E5 53', '22 DD C0',
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1', '22 DE 84',
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 E5 4D', '22 E5 61',
     ],
     // 1 = Battery
     [
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 12',
+      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
+      '22 D1 12', '22 42 0C', '22 D1 07',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 E5 4D', '22 E5 61', '22 E5 CE',
+      '22 E5 4D', '22 E5 61', '22 E5 CE', '22 DD C0', '22 E5 53',
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1', '22 DE 84',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD C0', '22 E5 53',
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 42 0C',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 E5 4D', '22 E5 61',
-      'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1', '22 D1 07',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 E5 4D', '22 E5 53',
     ],
     // 2 = Charger
     [
       'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
       '22 DE 84', '22 DE 85', '22 DE 86', '22 DE 87',
       'ATCRA61A', 'ATCEA1A', 'ATFCSH6F1', 'ATFCSD1A301000', 'ATFCSM1', '22 DE A6',
-      'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 85', '22 DE 86', '22 DE 87',
       'ATCRA660', 'ATCEA60', 'ATFCSH6F1', 'ATFCSD60300800', 'ATFCSM1',
       '22 42 0C', '22 D1 07', '22 D1 12',
-      'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 85', '22 DE 86', '22 DE 87',
       'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 DD C0', '22 E5 CE',
-      'ATCRA615', 'ATCEA15', 'ATFCSH6F1', 'ATFCSD15300800', 'ATFCSM1',
-      '22 DE 84', '22 DE 85', '22 DE 86', '22 DE 87',
-      'ATCRA607', 'ATCEA07', 'ATFCSH6F1', 'ATFCSD07300800', 'ATFCSM1',
-      '22 E5 4D', '22 E5 61',
+      '22 DD C0', '22 E5 CE', '22 E5 4D', '22 E5 61',
       'ATCRA614', 'ATCEA14', 'ATFCSH6F1', 'ATFCSD14300800', 'ATFCSM1', '22 DE F7',
     ],
   ];
@@ -705,12 +676,15 @@ export class OBDEngine {
         add(kaddr, '22 D1 12');
         break;
       case 'interiorTemp':
-        // KOMBI-Quelle (ESP32-Gateway). Wert kann auf einigen Fahrzeugen falsch/unbelegt sein.
-        addOptional(kaddr, '22 D1 13');
         // IHKA 678 / 22 D8 5C = Kabinentemperatur (signed int8, direkt °C) – autoritativ
         // laut OBDb BMW-i3-Signalset (I3_CABIN_T). Unabhängig von der Plattform-Erkennung pollen,
         // da auch gen3_4-Fahrzeuge (i3) diese DID beantworten.
         addOptional('678', '22 D8 5C');
+        // KOMBI 660 / 22 D1 13 nur noch als Fallback, solange 678 noch keinen
+        // Wert geliefert hat (spart pro Cycle einen Request auf jedem Cycle).
+        if (!this.interiorFrom678Ok) {
+          addOptional(kaddr, '22 D1 13');
+        }
         break;
       case 'motorTemp':
         if (gen5) {

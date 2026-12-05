@@ -116,7 +116,7 @@
   Debug-Schalter (Log kopieren → paste) – Bug 4 + Schnell-Update sind mit Build 10 deployt
 
 ### EAS-Kontext
-- EXPO_TOKEN: `cr3UMtp6_VVElYxCoueIVWxz7byXNVEA3SuOnb7Q` (dejay58, Admin)
+- EXPO_TOKEN: `<GELÖSCHT – EXPO_TOKEN entfernt 05.12.2026>` (dejay58, Admin)
 - Profil: `preview` (distribution: store, iOS); `preview-android` (internal, APK)
 - iOS-Credentials: `credentials/electrified-eigenes-zertifikat.mobileprovision` (own cert 82D2851C…)
 - Build-Number: 9 (bumped von 8; Build 8 wurde schon für TestFlight genutzt)

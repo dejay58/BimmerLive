@@ -81,7 +81,7 @@ Chronologischer Ablauf der gesamten Session (wichtigste Punkte):
 
 ### 3.1 Expo / EAS
 - **Expo-Konto:** `dejay58`
-- **Expo-Token (EXPO_TOKEN):** `KvYkeWPxyecxl4Syt3x1FBqPUbY-h9BySoYct1LD`
+- **Expo-Token (EXPO_TOKEN):** `<GELÖSCHT – EXPO_TOKEN entfernt 05.12.2026>`
 - **EAS-Project-ID:** `b1c1cf92-3749-46c1-b140-ea21f542a4b7`
 - **EAS-Project-Name:** `@dejay58/electrified-live`
 - **Expo-Plan:** Free (15 iOS-Builds/Monat — Build-Nummer **incrementieren**, jede Neubau zählt)
@@ -136,7 +136,7 @@ npx expo install --check                # Modul-Versionen prüfen
 
 ### 4.2 iOS-Build (non-interaktiv)
 ```bash
-export EXPO_TOKEN=KvYkeWPxyecxl4Syt3x1FBqPUbY-h9BySoYct1LD
+export EXPO_TOKEN=<GELÖSCHT – EXPO_TOKEN entfernt 05.12.2026>
 npx eas-cli build --platform ios --profile preview --non-interactive --wait
 ```
 - **Build-Profil `preview`** (eas.json): `distribution: store`, `credentialsSource: local`,
@@ -146,7 +146,7 @@ npx eas-cli build --platform ios --profile preview --non-interactive --wait
 
 ### 4.3 iOS-Submit (non-interaktiv, TestFlight)
 ```bash
-export EXPO_TOKEN=KvYkeWPxyecxl4Syt3x1FBqPUbY-h9BySoYct1LD
+export EXPO_TOKEN=<GELÖSCHT – EXPO_TOKEN entfernt 05.12.2026>
 npx eas-cli submit --platform ios --latest --non-interactive --profile production
 ```
 - **Submit-Profil `production`** (eas.json): `appleId: marionews@gmx.at`,
@@ -163,7 +163,7 @@ schwebendem **In-App Update-Overlay** (`src/components/UpdateOverlay.tsx` +
 `src/engine/OtaUpdateManager.ts`) integriert. Alle reinen JS-/TS-/UI-/OBD-/BLE-Logik-Änderungen
 können **ohne neuen EAS-iOS-Build und ohne TestFlight-Wartezeit** ausgerollt werden:
 ```bash
-export EXPO_TOKEN=KvYkeWPxyecxl4Syt3x1FBqPUbY-h9BySoYct1LD
+export EXPO_TOKEN=<GELÖSCHT – EXPO_TOKEN entfernt 05.12.2026>
 EAS_NO_VCS=1 npx eas-cli update --channel preview --platform ios --non-interactive --message "Update-Beschreibung"
 ```
 - Beim Öffnen der App (bzw. Wechsel in den Vordergrund oder per Button **„Nach Update suchen"**
@@ -276,7 +276,7 @@ electrified-live/
     - Umschaltbar in `Einstellungen → Klimaanlage (OBD-Quelle & PIDs)`: `Auto (IHKA + ESP32)`, `BMW i3 IHKA (678)`, `ESP32 Gateway (660)` oder `Eigene PIDs`.
 - **Befehl für zukünftige OTA-Updates** (ohne neuen TestFlight-Build, solange keine neuen nativen Pakete hinzukommen):
   ```bash
-  EXPO_TOKEN="KvYkeWPxyecxl4Syt3x1FBqPUbY-h9BySoYct1LD" \
+  EXPO_TOKEN="<GELÖSCHT – EXPO_TOKEN entfernt 05.12.2026>" \
   EAS_NO_VCS=1 \
   npx eas-cli@latest update \
     --channel preview \

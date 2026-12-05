@@ -437,7 +437,7 @@ export const CARD_CATALOG: CardCatalogItem[] = [
   },
   {
     id: 'cellVoltageAvg',
-    category: 'unknown',
+    category: 'final',
     label: 'Zellspannung Ø',
     unit: 'V',
     digits: 3,

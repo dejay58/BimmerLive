@@ -127,7 +127,6 @@ export class OBDEngine {
   // Pro-PID Backoff für optionale Register, die nicht jedes Steuergerät beantwortet
   private optionalPidFails = new Map<string, number>();
   private cycleCounter = 0;
-  private interiorFrom660Ok = false;
   private interiorFrom678Ok = false;
   private directAuxPowerOk = false;
   private directCompStateOk = false;
@@ -680,11 +679,9 @@ export class OBDEngine {
         // laut OBDb BMW-i3-Signalset (I3_CABIN_T). Unabhängig von der Plattform-Erkennung pollen,
         // da auch gen3_4-Fahrzeuge (i3) diese DID beantworten.
         addOptional('678', '22 D8 5C');
-        // KOMBI 660 / 22 D1 13 nur noch als Fallback, solange 678 noch keinen
-        // Wert geliefert hat (spart pro Cycle einen Request auf jedem Cycle).
-        if (!this.interiorFrom678Ok) {
-          addOptional(kaddr, '22 D1 13');
-        }
+        // KOMBI 660 / 22 D1 13 ist KEINE Temperatur, sondern die KOMBI-Uhr
+        // (+Datum) – an 5 Sessions am 05.12.2026 bewiesen (0D 36 03 05 0C 07 EA
+        // = 13:54:03, 05.12.2026). Fallback komplett raus, D85C ist alleinig.
         break;
       case 'motorTemp':
         if (gen5) {
@@ -1035,7 +1032,6 @@ export class OBDEngine {
   beginInitSequence(): void {
     this.receiveBuffer = [];
     this.usesPromptDelimiter = null;
-    this.interiorFrom660Ok = false;
     this.interiorFrom678Ok = false;
     this.resetHvacProbeState();
     this.cycleCounter = 0;
@@ -1575,7 +1571,7 @@ export class OBDEngine {
           if (val !== null) {
             this.markDetectedHvac('bmw_ihka');
             this.store.setSignal('evapTemp', { value: val, status: 1 });
-            if (!this.interiorFrom660Ok && this.receiveData.length >= 11) {
+            if (!this.interiorFrom678Ok && this.receiveData.length >= 11) {
               const rawCabin = this.receiveData[10] & 0xff;
               if (rawCabin !== 0x80 && rawCabin !== 0xff) {
                 const signedCabin = rawCabin >= 0x80 ? rawCabin - 0x100 : rawCabin;
@@ -1950,20 +1946,9 @@ export class OBDEngine {
             this.store.setSignal('auTemp', OBDSignalUnavailable);
           }
           break;
-        case '22 D1 13':
-          if (this.parseError === 0 && this.receiveData.length >= 1) {
-            this.interiorFrom660Ok = true;
-            // 678 / 22 D8 5C ist autoritativ – nur verwenden, wenn 678 keinen Wert liefert
-            if (!this.interiorFrom678Ok) {
-              this.store.setSignal('interiorTemp', {
-                value: this.receiveData[0] / 2.0 - 40.0,
-                status: 1,
-              });
-            }
-          } else if (this.interiorFrom660Ok && !this.interiorFrom678Ok) {
-            this.store.setSignal('interiorTemp', OBDSignalUnavailable);
-          }
-          break;
+        // '22 D1 13' bewusst ohne Handler (05.12.2026): Antwort ist die
+        // KOMBI-Uhr (HH MM SS TT MM JJJJ), kein Temperatur-Did. Der alte
+        // byte0/2-40-Decode lieferte -33.5 °C Unsinn.
         case '22 D1 14':
           if (this.parseError === 0 && this.receiveData.length >= 1) {
             this.store.setSignal('motorTemp', {

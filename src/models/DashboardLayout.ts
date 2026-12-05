@@ -107,7 +107,7 @@ export const PROBE_TILES: ProbeTile[] = [
   //   DE88–DE8C → 7F 22 31 → ENTFERNT (früherer Stand)
   // 61A: DEA7/DEAE ok; DEAA/AB/AC/AF → 7F 22 31 → ENTFERNT
   // 678: D8D7/D8D9 nach 3 Fails optional gestoppt; D85C/D8C5/D92C/D930/D931 ok
-  // 660: D115/D117/D119 NACK → optional gestoppt; D113 Referenz ok
+  // 660: D115/D117/D119 NACK → optional gestoppt; D113 = KOMBI-Uhr, nicht Temp -> raus
   // 640: D908–D911 alle 7F 22 31 → ENTFERNT (07:16-Log)
 
   // ── ① EDME/KLE 615 — DE86 zuerst (priorisiert) ─────────────────────────
@@ -123,8 +123,8 @@ export const PROBE_TILES: ProbeTile[] = [
 
   // ── ④ INNENRAUMTEMPERATUR ─────────────────────────────────────────────
   //    D85C-Probe ENTFERNT (05.12): did ist identisch mit der interiorTemp-
-  //    Signalkachel (Doppel-Poll). D113 behalten als Roh-Referenz.
-  { id: 'probe_660_D113', label: 'Innen 660 D113', request: '22 D1 13', address: '660', unit: '°C', digits: 1 },
+  //    Signalkachel (Doppel-Poll). D113-PROBE ENTFERNT (05.12): Roh-Payload ist die
+  //    KOMBI-Uhr+Datum, kein Temperaturwert (u16 = HHMM, z.B. 3382 = 13:54).
 
   // ── ⑤ KOMPRESSORENSTATUS ─────────────────────────────────────────────
   //    D8C5-Probe ENTFERNT (05.12): identisch mit der acCompressor-Kachel.

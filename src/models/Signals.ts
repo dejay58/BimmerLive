@@ -110,12 +110,19 @@ export const SignalRegistry: SignalDef[] = [
   },
   {
     id: 'interiorTemp',
-    request: '22 D1 13',
-    address: '660',
+    request: '22 D8 5C',
+    address: '678',
     unit: '°C',
     digits: 1,
     tab: 'car',
-    decode: (d) => (d.length >= 1 ? d[0] / 2.0 - 40.0 : null),
+    // IHKA signed int8 direkt °C; 0x80/0xFF = kein Wert (gleich Engine-Handler D85C).
+    // Achtung: frueher falsch als 660/D113 (byte0/2-40) registriert – D113 ist die KOMBI-Uhr.
+    decode: (d) => {
+      if (d.length < 1) return null;
+      const raw = d[0] & 0xff;
+      if (raw === 0x80 || raw === 0xff) return null;
+      return raw >= 0x80 ? raw - 0x100 : raw;
+    },
   },
   {
     id: 'motorTemp',

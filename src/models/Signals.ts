@@ -353,6 +353,19 @@ export const SignalRegistry: SignalDef[] = [
     decode: (d) => (d.length >= 30 ? ((d[10] << 8) | d[11]) / 10000.0 : null),
   },
   {
+    id: 'odometer',
+    request: '22 D1 0D',
+    address: '660',
+    unit: 'km',
+    digits: 0,
+    tab: 'car',
+    // OBDb I3_ODO1: u32 BE Kilometerstand.
+    decode: (d) =>
+      d.length >= 4
+        ? (((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]) >>> 0) || null
+        : null,
+  },
+  {
     id: 'rangeElectric', // Anzeige: "Reichweite"
     request: '22 D1 11',
     address: '660',

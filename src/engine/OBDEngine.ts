@@ -684,19 +684,26 @@ export class OBDEngine {
         // = 13:54:03, 05.12.2026). Fallback komplett raus, D85C ist alleinig.
         break;
       case 'motorTemp':
-        if (gen5) {
-          addOptional('61A', '22 DE A6');
-        } else {
-          addOptional('660', '22 D1 14');
+        // OBDb BMW-i3 (PR #282): 61A DEA6 = I3_EM_T_1/T2 (Drive motor temp).
+        // Ab 100013 für ALLE Plattformen – i3 (gen3_4) bekommt damit erstmals
+        // eine echte Motortemperatur; D114 (KOMBI-Statusbyte) nur als Fallback.
+        addOptional('61A', '22 DE A6');
+        if (!gen5) {
+          addOptional(kaddr, '22 D1 14');
         }
+        break;
+      case 'motorTempEME':
+        // OBDb 61A DE8C: Inverter-Phasen/Gate/DC-DC/OBC/EME-Board-Temps.
+        addOptional('61A', '22 DE 8C');
         break;
       case 'rangeElectric':
         add(kaddr, '22 42 0C');
-        if (gen5) {
-          // Fallbacks: D1 29 (BC-Reichweite) und D1 11 (verbleibende Reichweite)
-          addOptional(kaddr, '22 D1 29');
-          addOptional(kaddr, '22 D1 11');
-        }
+        // Fallbacks: D1 29 (BC-Reichweite) und D1 11 (verbleibende Reichweite)
+        addOptional(kaddr, '22 D1 29');
+        addOptional(kaddr, '22 D1 11');
+        break;
+      case 'odometer':
+        addOptional(kaddr, '22 D1 0D');
         break;
       case 'soc':
       case 'socHvMax':
@@ -997,7 +1004,8 @@ export class OBDEngine {
     if (cleanAddr === '678' && cleanCmd === '22 D8 5C') return true;
     if (
       (cleanAddr === '660' || cleanAddr === '663') &&
-      (cleanCmd === '22 D1 11' ||
+      (cleanCmd === '22 D1 0D' ||
+        cleanCmd === '22 D1 11' ||
         cleanCmd === '22 D1 13' ||
         cleanCmd === '22 D1 14' ||
         cleanCmd === '22 D1 15' ||
@@ -1005,10 +1013,33 @@ export class OBDEngine {
         cleanCmd === '22 D1 17' ||
         cleanCmd === '22 D1 18' ||
         cleanCmd === '22 D1 19' ||
-        cleanCmd === '22 D1 29')
+        cleanCmd === '22 D1 29' ||
+        cleanCmd === '22 D1 2A')
     ) {
       return true;
     }
+    // Alle Discovery-Proben (Build 100013, OBDb-Satz) dürfen nie den Cycle brechen.
+    if (
+      cleanAddr === '61A' &&
+      (cleanCmd === '22 DE 8C' ||
+        cleanCmd === '22 DE 8A' ||
+        cleanCmd === '22 DE 00')
+    ) {
+      return true;
+    }
+    if (
+      cleanAddr === '629' &&
+      (cleanCmd === '22 DC 98' || cleanCmd === '22 DC 99')
+    ) {
+      return true;
+    }
+    if (cleanAddr === '612' && cleanCmd === '22 DE 9C') return true;
+    if (cleanAddr === '614' && cleanCmd === '22 DE F5') return true;
+    if (cleanAddr === '640' && (cleanCmd === '22 D9 06' || cleanCmd === '22 D1 30')) return true;
+    if (cleanAddr === '663' && cleanCmd === '22 D0 31') return true;
+    if (cleanAddr === '630' && cleanCmd === '22 DB 99') return true;
+    if (cleanAddr === '607' && cleanCmd === '22 DF 71') return true;
+    // 678 ist ohnehin vollständig optional (oben), deckt D96B/D8C6/D8C7/D8DB/D92B/D932 ab.
     const hvac = dashboardConfigStore.getSnapshot().hvacConfig;
     if (
       hvac.mode === 'custom' &&
@@ -2059,6 +2090,21 @@ export class OBDEngine {
             this.store.setSignal('rangeElectric', OBDSignalUnavailable);
           }
           break;
+        case '22 D1 0D':
+          // OBDb I3_ODO1: u32 BE km (Odometer). Nur Signal-Store, Kachel folgt
+          // nach Verifikation; Probe-Kachel zeigt parallel den Rohwert.
+          if (this.parseError === 0 && this.receiveData.length >= 4) {
+            const odo =
+              ((this.receiveData[0] << 24) |
+                (this.receiveData[1] << 16) |
+                (this.receiveData[2] << 8) |
+                this.receiveData[3]) >>>
+              0;
+            if (odo > 0 && odo < 2000000) {
+              this.store.setSignal('odometer', { value: odo, status: 1 });
+            }
+          }
+          break;
         default:
           break;
       }
@@ -2088,10 +2134,39 @@ export class OBDEngine {
           this.calcPowerSplit();
         }
       } else if (cmd === '22 DE A6') {
-        // Gen 5 E-Maschinen-Temperatur (Bytes 0..1 & 2..3: s16 * 39 / 2500 °C)
+        // OBDb I3_EM_T_1 / I3_EM_T_2 (Bytes 0..1 & 2..3): s16 * 39 / 2500 °C.
+        // Be Slots: ersten plausiblen Wert (−40…250 °C) nehmen; 0x0000/0xFFFF = leer.
         if (this.parseError === 0 && this.receiveData.length >= 4) {
-          const tRear = (toInt16(this.receiveData[0], this.receiveData[1]) * 39) / 2500.0;
+          const t1 = (toInt16(this.receiveData[0], this.receiveData[1]) * 39) / 2500.0;
+          const t2 = (toInt16(this.receiveData[2], this.receiveData[3]) * 39) / 2500.0;
+          const pick = (t: number) => t > -40 && t < 250 && Math.abs(t) > 0.01;
+          const tRear = pick(t1) ? t1 : pick(t2) ? t2 : t1;
           this.store.setSignal('motorTemp', { value: tRear, status: 1 });
+        }
+      } else if (cmd === '22 DE 8C') {
+        // OBDb I3_INV_T_* / I3_DCDC_T_BOARD / I3_OBC_T_BOARD / I3_EME_T_MC0/MC2.
+        // Alle u16 div 2500. Ersten plausiblen Temp-Slot als motorTempEME.
+        if (this.parseError === 0 && this.receiveData.length >= 2) {
+          const slots = [0, 16, 32, 48, 64, 176, 208, 224];
+          let found: number | null = null;
+          for (const bix of slots) {
+            const byteIdx = bix / 8;
+            if (byteIdx + 1 >= this.receiveData.length) break;
+            const raw = toInt16(this.receiveData[byteIdx], this.receiveData[byteIdx + 1]);
+            if (raw === 0 || raw === -1 || raw === 0x7fff || raw === -0x8000) continue;
+            const t = raw / 2500.0;
+            // div 2500 allein ergibt für u16 max ~26 °C – Skalierung ggf. *39
+            // wie DEA6; beide Kandidaten zulassen und plausibel filtern.
+            const tScaled = (raw * 39) / 2500.0;
+            const candidate = Math.abs(tScaled) > 1 && tScaled > -40 && tScaled < 250 ? tScaled : t;
+            if (candidate > -40 && candidate < 250) {
+              found = candidate;
+              break;
+            }
+          }
+          if (found !== null) {
+            this.store.setSignal('motorTempEME', { value: found, status: 1 });
+          }
         }
       }
       return;

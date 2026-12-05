@@ -102,32 +102,59 @@ export interface ProbeTile {
 }
 
 export const PROBE_TILES: ProbeTile[] = [
-  // ── PROBE-SET (Stand 04.12.2026, Log 07:16, Build 100006) ───────────────
-  // 615 EDME: DE84–87 ok; DE86 Bytes 2–3 = 0x1068=4200 stabil (ISTA-Feld)
-  //   DE88–DE8C → 7F 22 31 → ENTFERNT (früherer Stand)
-  // 61A: DEA7/DEAE ok; DEAA/AB/AC/AF → 7F 22 31 → ENTFERNT
-  // 678: D8D7/D8D9 nach 3 Fails optional gestoppt; D85C/D8C5/D92C/D930/D931 ok
-  // 660: D115/D117/D119 NACK → optional gestoppt; D113 = KOMBI-Uhr, nicht Temp -> raus
-  // 640: D908–D911 alle 7F 22 31 → ENTFERNT (07:16-Log)
+  // ── PROBE-SET (Stand 05.12.2026 ~17:30, Build 100013) ──────────────────
+  // Quelle: OBDb BMW-i3 signalsets/v3/default.json (PR #282, 27 BMW-DIDs).
+  // Alte tote DIDs (D113/D85C/D8C5 Duplikate, D908–911, DE88–8C@615, DEAA–AF)
+  // bleiben raus. Neue Kacheln = gezielte Discovery nach OBDb-Definitionen.
+  // Hinweis: 678 D8D7/D8D9 bleiben NACK (nicht in OBDb) → Druck-/Verdampfer-
+  // Did weiter ISTA/andere ECU; Nachbarn von D8C5 werden hier mitscannt.
 
   // ── ① EDME/KLE 615 — DE86 zuerst (priorisiert) ─────────────────────────
   { id: 'probe_615_DE86', label: 'Lade 615 DE86', request: '22 DE 86', address: '615', unit: 'raw', digits: 0 },
   { id: 'probe_615_DE85', label: 'Lade 615 DE85', request: '22 DE 85', address: '615', unit: 'raw', digits: 0 },
   { id: 'probe_615_DE87', label: 'Lade 615 DE87', request: '22 DE 87', address: '615', unit: 'raw', digits: 0 },
 
-  // ── ② EME 61A — nur DEAE (44-Byte-Array); tote DEAA/AB/AC/AF raus ──────
+  // ── ② EME 61A — DEAE bleibt; DE8C/DE8A/DE00 neu (OBDb Drive 1A) ───────
+  //    DE8C = Inverter/DC-DC/OBC/EME-Temps (div 2500) → motorTempEME-Kandidat
+  //    DE8A = Phasenströme U/V/W + Erregung + HV-DC
+  //    DE00 = HVPM SoC / Ladezustand / pluggedIn
   { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
+  { id: 'probe_61A_DE8C', label: 'EME 61A DE8C', request: '22 DE 8C', address: '61A', unit: 'raw', digits: 0 },
+  { id: 'probe_61A_DE8A', label: 'EME 61A DE8A', request: '22 DE 8A', address: '61A', unit: 'raw', digits: 0 },
+  { id: 'probe_61A_DE00', label: 'EME 61A DE00', request: '22 DE 00', address: '61A', unit: 'raw', digits: 0 },
 
-  // ── ③ DRUCK / KÄLTEMITTEL — 640 D908–D911 alle 7F 22 31 (07:16-Log) ──
-  //    tot → entfernt; IHKA-Druck aus ISTA übernehmen
+  // ── ③ KOMBI 660 — Trip/Odo/Verbrauch (OBDb Trip 60) ───────────────────
+  { id: 'probe_660_D10D', label: 'Kombi 660 D10D', request: '22 D1 0D', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D129', label: 'Kombi 660 D129', request: '22 D1 29', address: '660', unit: 'raw', digits: 0 },
+  { id: 'probe_660_D12A', label: 'Kombi 660 D12A', request: '22 D1 2A', address: '660', unit: 'raw', digits: 0 },
 
-  // ── ④ INNENRAUMTEMPERATUR ─────────────────────────────────────────────
-  //    D85C-Probe ENTFERNT (05.12): did ist identisch mit der interiorTemp-
-  //    Signalkachel (Doppel-Poll). D113-PROBE ENTFERNT (05.12): Roh-Payload ist die
-  //    KOMBI-Uhr+Datum, kein Temperaturwert (u16 = HHMM, z.B. 3382 = 13:54).
+  // ── ④ IHKA 678 — D96B (OBDb Climate 78) + Nachbarn von D8C5 ───────────
+  //    D96B = Außentemp Klima (u16/2−40). D8C6/D8C7/D8DB/D92B/D932 = Druck-
+  //    /Kompressor-Nachbarn (D8D7/D8D9 tot, OBDb führt sie nicht).
+  { id: 'probe_678_D96B', label: 'Klima 678 D96B', request: '22 D9 6B', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8C6', label: 'Klima 678 D8C6', request: '22 D8 C6', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8C7', label: 'Klima 678 D8C7', request: '22 D8 C7', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D8DB', label: 'Klima 678 D8DB', request: '22 D8 DB', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D92B', label: 'Klima 678 D92B', request: '22 D9 2B', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D932', label: 'Klima 678 D932', request: '22 D9 32', address: '678', unit: 'raw', digits: 0 },
 
-  // ── ⑤ KOMPRESSORENSTATUS ─────────────────────────────────────────────
-  //    D8C5-Probe ENTFERNT (05.12): identisch mit der acCompressor-Kachel.
+  // ── ⑤ BDC 640 — D906 (Kompressor-Alt) + Parkbremse D130 (OBDb) ───────
+  { id: 'probe_640_D906', label: 'BDC 640 D906', request: '22 D9 06', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D130', label: 'BDC 640 D130', request: '22 D1 30', address: '640', unit: 'raw', digits: 0 },
+
+  // ── ⑥ DSC 629 — Reifendruck VL (OBDb DSC 29; Blöcke DC98–DC9B) ────────
+  { id: 'probe_629_DC98', label: 'Reifen 629 DC98', request: '22 DC 98', address: '629', unit: 'raw', digits: 0 },
+  { id: 'probe_629_DC99', label: 'Reifen 629 DC99', request: '22 DC 99', address: '629', unit: 'raw', digits: 0 },
+
+  // ── ⑦ Sonstige OBDb-Kandidaten ─────────────────────────────────────────
+  { id: 'probe_612_DE9C', label: 'PEDAL 612 DE9C', request: '22 DE 9C', address: '612', unit: 'raw', digits: 0 },
+  { id: 'probe_614_DEF5', label: 'Lade 614 DEF5', request: '22 DE F5', address: '614', unit: 'raw', digits: 0 },
+  { id: 'probe_663_D031', label: 'Getriebe 663 D031', request: '22 D0 31', address: '663', unit: 'raw', digits: 0 },
+  { id: 'probe_630_DB99', label: 'Lenkung 630 DB99', request: '22 DB 99', address: '630', unit: 'raw', digits: 0 },
+  { id: 'probe_607_DF71', label: 'SME 607 DF71', request: '22 DF 71', address: '607', unit: 'raw', digits: 0 },
+
+  // ── Entfernt (bleiben raus): D113 KOMBI-Uhr, D85C/D8C5 = Duplikate der
+  //    Signalkacheln, D908–D911 tot, DE88–8C@615 tot, DEAA–AF@61A tot.
 ];
 
 /**
@@ -229,15 +256,15 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     defaultSize: 'small',
   },
   {
-    // Platzhalter: pollt bewusst NICHTS – zeigt die offene ISTA-Suche nach
-    // Rotor/Aktor/Stator-Temperatur im EME (61A). Wert kommt, wenn ISTA das
-    // richtige DID geliefert hat.
+    // 05.12 Build 100013: pollt 61A DE8C (OBDb: Inverter/DC-DC/OBC/EME-Temps,
+    // div 2500). Ersetzt den alten ISTA-Platzhalter. Rohwerte erst unknown,
+    // nach Verifikation auf final umstellen.
     id: 'motorTempEME',
-    label: 'EME Rotor/Aktor/Stator',
+    label: 'EME Inverter/Board',
     unit: '°C',
     digits: 1,
     kind: 'signal',
-    category: 'missing',
+    category: 'unknown',
     defaultTab: 'car',
     defaultSize: 'small',
   },
@@ -281,6 +308,18 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     digits: 0,
     kind: 'signal',
     defaultTab: 'battery',
+    defaultSize: 'small',
+  },
+  {
+    // OBDb I3_ODO1 (660 D10D): u32 BE km. Ab 100013 gepollt; unknown bis
+    // Verifikation gegen Kombi-Anzeige.
+    id: 'odometer',
+    label: 'Kilometerstand',
+    unit: 'km',
+    digits: 0,
+    kind: 'signal',
+    category: 'unknown',
+    defaultTab: 'car',
     defaultSize: 'small',
   },
   {

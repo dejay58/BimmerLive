@@ -119,13 +119,14 @@ export const PROBE_TILES: ProbeTile[] = [
   //    DE8A = Phasenströme U/V/W + Erregung + HV-DC
   //    DE00 = HVPM SoC / Ladezustand / pluggedIn
   { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
-  { id: 'probe_61A_DE8C', label: 'EME 61A DE8C', request: '22 DE 8C', address: '61A', unit: 'raw', digits: 0 },
+  // DE8C-PROBE ENTFERNT (05.12 18:56): collision – Probe-Handler return blockierte
+  // den motorTempEME-Response-Handler (61A DE8C). Signalkachel pollt DE8C allein.
   { id: 'probe_61A_DE8A', label: 'EME 61A DE8A', request: '22 DE 8A', address: '61A', unit: 'raw', digits: 0 },
   { id: 'probe_61A_DE00', label: 'EME 61A DE00', request: '22 DE 00', address: '61A', unit: 'raw', digits: 0 },
 
   // ── ③ KOMBI 660 — Trip/Odo/Verbrauch (OBDb Trip 60) ───────────────────
-  { id: 'probe_660_D10D', label: 'Kombi 660 D10D', request: '22 D1 0D', address: '660', unit: 'raw', digits: 0 },
-  { id: 'probe_660_D129', label: 'Kombi 660 D129', request: '22 D1 29', address: '660', unit: 'raw', digits: 0 },
+  // D10D-PROBE ENTFERNT (05.12 18:56): blockierte odometer-Handler (u32 km).
+  // D129-Probe raus: blockierte rangeElectric-Fallback-Handler; D129 weiter optional gepollt.
   { id: 'probe_660_D12A', label: 'Kombi 660 D12A', request: '22 D1 2A', address: '660', unit: 'raw', digits: 0 },
 
   // ── ④ IHKA 678 — D96B (OBDb Climate 78) + Nachbarn von D8C5 ───────────
@@ -246,12 +247,14 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     defaultSize: 'small',
   },
   {
+    // 05.12 18:46 Build 100013: 61A DEA6 (OBDb I3_EM_T_1/T2) liefert plausible
+    // Werte (13.5 °C bei Außentemp −1.5). Did-Identität BMW-offiziell → final.
     id: 'motorTemp',
     label: 'Motortemperatur',
     unit: '°C',
     digits: 1,
     kind: 'signal',
-    category: 'unknown',
+    category: 'final',
     defaultTab: 'car',
     defaultSize: 'small',
   },

@@ -1562,6 +1562,8 @@ export class OBDEngine {
       (p) =>
         p.address.toUpperCase() === addr && p.request.toUpperCase() === cmd
     );
+    // WICHTIG: Probe-Handler beantwortet mit return – darf keine DIDs sein,
+    // die eigene Signal-Handler haben (DE8C→motorTempEME, D10D→odometer, D129→range).
     if (probeTile) {
       if (this.parseError === 0 && this.receiveData.length >= 1) {
         let raw = this.receiveData[0] & 0xff;

@@ -687,14 +687,10 @@ export class OBDEngine {
         break;
       case 'motorTemp':
         // OBDb BMW-i3 (PR #282): 61A DEA6 = I3_EM_T_1/T2 (Drive motor temp).
-        // Ab 100013 für ALLE Plattformen – i3 (gen3_4) bekommt damit erstmals
-        // eine echte Motortemperatur. D114 (KOMBI-Statusbyte byte/2−40) NUR noch
-        // als Fallback, solange DEA6 noch keinen Wert geliefert hat (Session 06.12:
-        // D114 = 0x01 → −39.5 °C und hat den steigenden DEA6-Wert überschrieben).
+        // Ab 100013 für ALLE Plattformen. D114 (KOMBI) KOMPLETT RAUS (06.12):
+        // Status-Enum-Byte (raw 0x01), Formel byte/2−40 → −39.5 °C – auch nur
+        // einmal vor dem ersten DEA6 erzeugt den Spike. DEA6 allein ist stabil.
         addOptional('61A', '22 DE A6');
-        if (!gen5 && !this.motorTempFromDEA6Ok) {
-          addOptional(kaddr, '22 D1 14');
-        }
         break;
       case 'motorTempEME':
         // OBDb 61A DE8C: Inverter-Phasen/Gate/DC-DC/OBC/EME-Board-Temps.
@@ -1988,19 +1984,8 @@ export class OBDEngine {
         // KOMBI-Uhr (HH MM SS TT MM JJJJ), kein Temperatur-Did. Der alte
         // byte0/2-40-Decode lieferte -33.5 °C Unsinn.
         case '22 D1 14':
-          // Fallback nur, solange 61A DEA6 noch keinen Wert geliefert hat.
-          // Session 06.12: D114=0x01 → −39.5 °C („−30°-Spike“), DEA6 steigend 1.1→3.8 °C.
-          if (this.motorTempFromDEA6Ok) {
-            break;
-          }
-          if (this.parseError === 0 && this.receiveData.length >= 1) {
-            this.store.setSignal('motorTemp', {
-              value: this.receiveData[0] / 2.0 - 40.0,
-              status: 1,
-            });
-          } else {
-            this.store.setSignal('motorTemp', OBDSignalUnavailable);
-          }
+          // Bewusst tot (06.12.2026): KOMBI-Statusbyte, KEINE Temperatur.
+          // Früher byte/2−40 → −39.5 °C und überschrieb DEA6. Kein Schreiben.
           break;
         case '22 D1 15': {
           const val =

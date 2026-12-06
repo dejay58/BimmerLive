@@ -259,15 +259,15 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     defaultSize: 'small',
   },
   {
-    // 05.12 Build 100013: pollt 61A DE8C (OBDb: Inverter/DC-DC/OBC/EME-Temps,
-    // div 2500). Ersetzt den alten ISTA-Platzhalter. Rohwerte erst unknown,
-    // nach Verifikation auf final umstellen.
+    // 05.12 Build 100013: pollt 61A DE8C (OBDb: Inverter/DC-DC/OBC/EME-Temps).
+    // 06.12 Session 22:39: stabile 10–16 °C-Plausibilität bei ×39/2500, keine
+    // Spikes → User-Bestätigung: Kategorie final.
     id: 'motorTempEME',
     label: 'EME Inverter/Board',
     unit: '°C',
     digits: 1,
     kind: 'signal',
-    category: 'unknown',
+    category: 'final',
     defaultTab: 'car',
     defaultSize: 'small',
   },

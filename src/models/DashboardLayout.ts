@@ -102,60 +102,39 @@ export interface ProbeTile {
 }
 
 export const PROBE_TILES: ProbeTile[] = [
-  // ── PROBE-SET (Stand 05.12.2026 ~17:30, Build 100013) ──────────────────
-  // Quelle: OBDb BMW-i3 signalsets/v3/default.json (PR #282, 27 BMW-DIDs).
-  // Alte tote DIDs (D113/D85C/D8C5 Duplikate, D908–911, DE88–8C@615, DEAA–AF)
-  // bleiben raus. Neue Kacheln = gezielte Discovery nach OBDb-Definitionen.
-  // Hinweis: 678 D8D7/D8D9 bleiben NACK (nicht in OBDb) → Druck-/Verdampfer-
-  // Did weiter ISTA/andere ECU; Nachbarn von D8C5 werden hier mitscannt.
+  // ── PROBE-SET AC-FOKUS (Stand 06.12.2026, Build 100019) ────────────────
+  // PRIMÄRZIEL: Kältemittel-Hochdruck [bar] + alle findbaren Klima-Temperaturen.
+  // Signalweg (I01 Training + E90-TIS analog): Drucksensor → BDC 640 → K-CAN →
+  // IHKA 678. Druck-DID auf 640 noch unbekannt → gezielt Nachbarn von D906.
+  // Evap: 678 D8D7–D8DC tot (NRC 31); Nachbarn von D85C (Kabine) noch offen.
+  // DE85–87@615 = OBC/Bordlader (OBDb) — KEIN Klima, raus aus dem AC-Set.
+  // Tot / NRC 31 (bleiben raus): 678 D8D7–D8DC, 640 D905/D907/D908–D911/D920,
+  // 660 D115/D117/D119, 607 E5xx, 61A DEAA/DEA8.
 
-  // ── ① EDME/KLE 615 — DE86 zuerst (priorisiert) ─────────────────────────
-  { id: 'probe_615_DE86', label: 'Lade 615 DE86', request: '22 DE 86', address: '615', unit: 'raw', digits: 0 },
-  { id: 'probe_615_DE85', label: 'Lade 615 DE85', request: '22 DE 85', address: '615', unit: 'raw', digits: 0 },
-  { id: 'probe_615_DE87', label: 'Lade 615 DE87', request: '22 DE 87', address: '615', unit: 'raw', digits: 0 },
+  // ── ① BDC 640 — Drucksensor-Host: Nachbarn von D906 (einzige AC-OK-Did) ─
+  { id: 'probe_640_D900', label: 'BDC 640 D900', request: '22 D9 00', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D901', label: 'BDC 640 D901', request: '22 D9 01', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D902', label: 'BDC 640 D902', request: '22 D9 02', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D903', label: 'BDC 640 D903', request: '22 D9 03', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D904', label: 'BDC 640 D904', request: '22 D9 04', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D912', label: 'BDC 640 D912', request: '22 D9 12', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D913', label: 'BDC 640 D913', request: '22 D9 13', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D914', label: 'BDC 640 D914', request: '22 D9 14', address: '640', unit: 'raw', digits: 0 },
+  { id: 'probe_640_D906', label: 'BDC 640 D906', request: '22 D9 06', address: '640', unit: 'raw', digits: 0 },
 
-  // ── ② EME 61A — DEAE bleibt; DE8C/DE8A/DE00 neu (OBDb Drive 1A) ───────
-  //    DE8C = Inverter/DC-DC/OBC/EME-Temps (div 2500) → motorTempEME-Kandidat
-  //    DE8A = Phasenströme U/V/W + Erregung + HV-DC
-  //    DE00 = HVPM SoC / Ladezustand / pluggedIn
-  { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
-  // DE8C-PROBE ENTFERNT (05.12 18:56): collision – Probe-Handler return blockierte
-  // den motorTempEME-Response-Handler (61A DE8C). Signalkachel pollt DE8C allein.
-  { id: 'probe_61A_DE8A', label: 'EME 61A DE8A', request: '22 DE 8A', address: '61A', unit: 'raw', digits: 0 },
-  { id: 'probe_61A_DE00', label: 'EME 61A DE00', request: '22 DE 00', address: '61A', unit: 'raw', digits: 0 },
-
-  // ── ③ KOMBI 660 — Trip/Odo/Verbrauch (OBDb Trip 60) ───────────────────
-  // D10D-PROBE ENTFERNT (05.12 18:56): blockierte odometer-Handler (u32 km).
-  // D129-Probe raus: blockierte rangeElectric-Fallback-Handler; D129 weiter optional gepollt.
-  { id: 'probe_660_D12A', label: 'Kombi 660 D12A', request: '22 D1 2A', address: '660', unit: 'raw', digits: 0 },
-
-  // ── ④ IHKA 678 — D96B (OBDb Climate 78) + Nachbarn von D8C5 ───────────
-  //    D96B = Außentemp Klima (u16/2−40). D8C6/D8C7/D8DB/D92B/D932 = Druck-
-  //    /Kompressor-Nachbarn (D8D7/D8D9 tot, OBDb führt sie nicht).
-  { id: 'probe_678_D96B', label: 'Klima 678 D96B', request: '22 D9 6B', address: '678', unit: 'raw', digits: 0 },
+  // ── ② IHKA 678 — Klima-Temp-Nachbarn von D85C (Kabine) + Kompressor-Set ─
+  { id: 'probe_678_D85B', label: 'Klima 678 D85B', request: '22 D8 5B', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D85D', label: 'Klima 678 D85D', request: '22 D8 5D', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D85E', label: 'Klima 678 D85E', request: '22 D8 5E', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D8C6', label: 'Klima 678 D8C6', request: '22 D8 C6', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D8C7', label: 'Klima 678 D8C7', request: '22 D8 C7', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D8DB', label: 'Klima 678 D8DB', request: '22 D8 DB', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D92B', label: 'Klima 678 D92B', request: '22 D9 2B', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D932', label: 'Klima 678 D932', request: '22 D9 32', address: '678', unit: 'raw', digits: 0 },
+  { id: 'probe_678_D96B', label: 'Klima 678 D96B', request: '22 D9 6B', address: '678', unit: 'raw', digits: 0 },
 
-  // ── ⑤ BDC 640 — D906 (Kompressor-Alt) + Parkbremse D130 (OBDb) ───────
-  { id: 'probe_640_D906', label: 'BDC 640 D906', request: '22 D9 06', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D130', label: 'BDC 640 D130', request: '22 D1 30', address: '640', unit: 'raw', digits: 0 },
-
-  // ── ⑥ DSC 629 — Reifendruck VL (OBDb DSC 29; Blöcke DC98–DC9B) ────────
-  { id: 'probe_629_DC98', label: 'Reifen 629 DC98', request: '22 DC 98', address: '629', unit: 'raw', digits: 0 },
-  { id: 'probe_629_DC99', label: 'Reifen 629 DC99', request: '22 DC 99', address: '629', unit: 'raw', digits: 0 },
-
-  // ── ⑦ Sonstige OBDb-Kandidaten ─────────────────────────────────────────
-  { id: 'probe_612_DE9C', label: 'PEDAL 612 DE9C', request: '22 DE 9C', address: '612', unit: 'raw', digits: 0 },
-  { id: 'probe_614_DEF5', label: 'Lade 614 DEF5', request: '22 DE F5', address: '614', unit: 'raw', digits: 0 },
-  { id: 'probe_663_D031', label: 'Getriebe 663 D031', request: '22 D0 31', address: '663', unit: 'raw', digits: 0 },
-  { id: 'probe_630_DB99', label: 'Lenkung 630 DB99', request: '22 DB 99', address: '630', unit: 'raw', digits: 0 },
-  { id: 'probe_607_DF71', label: 'SME 607 DF71', request: '22 DF 71', address: '607', unit: 'raw', digits: 0 },
-
-  // ── Entfernt (bleiben raus): D113 KOMBI-Uhr, D85C/D8C5 = Duplikate der
-  //    Signalkacheln, D908–D911 tot, DE88–8C@615 tot, DEAA–AF@61A tot.
+  // ── ③ Optional EME 61A — DEAE (undokumentiert, bewegt sich) als Beobachter ─
+  { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
 ];
 
 /**

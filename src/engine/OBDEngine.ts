@@ -1035,7 +1035,21 @@ export class OBDEngine {
     }
     if (cleanAddr === '612' && cleanCmd === '22 DE 9C') return true;
     if (cleanAddr === '614' && cleanCmd === '22 DE F5') return true;
-    if (cleanAddr === '640' && (cleanCmd === '22 D9 06' || cleanCmd === '22 D1 30')) return true;
+    if (
+      cleanAddr === '640' &&
+      (cleanCmd === '22 D9 06' ||
+        cleanCmd === '22 D1 30' ||
+        cleanCmd === '22 D9 00' ||
+        cleanCmd === '22 D9 01' ||
+        cleanCmd === '22 D9 02' ||
+        cleanCmd === '22 D9 03' ||
+        cleanCmd === '22 D9 04' ||
+        cleanCmd === '22 D9 12' ||
+        cleanCmd === '22 D9 13' ||
+        cleanCmd === '22 D9 14')
+    ) {
+      return true;
+    }
     if (cleanAddr === '663' && cleanCmd === '22 D0 31') return true;
     if (cleanAddr === '630' && cleanCmd === '22 DB 99') return true;
     if (cleanAddr === '607' && cleanCmd === '22 DF 71') return true;

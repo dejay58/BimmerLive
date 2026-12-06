@@ -126,12 +126,17 @@ export const SignalRegistry: SignalDef[] = [
   },
   {
     id: 'motorTemp',
-    request: '22 D1 14',
-    address: '660',
+    // Primär 61A DEA6 (OBDb I3_EM_T_1/T2, s16×39/2500). D114 nur Engine-Fallback.
+    request: '22 DE A6',
+    address: '61A',
     unit: '°C',
     digits: 1,
     tab: 'car',
-    decode: (d) => (d.length >= 1 ? d[0] / 2.0 - 40.0 : null),
+    decode: (d) => {
+      if (d.length < 2) return null;
+      const t = (toInt16(d[0], d[1]) * 39) / 2500.0;
+      return t > -40 && t < 250 && Math.abs(t) > 0.01 ? t : null;
+    },
   },
   {
     id: 'acPressure',

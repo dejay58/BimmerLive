@@ -128,6 +128,8 @@ export class OBDEngine {
   private optionalPidFails = new Map<string, number>();
   private cycleCounter = 0;
   private interiorFrom678Ok = false;
+  /** DEA6 (61A) hat bereits echte MotorTemp geliefert → D114 (KOMBI) darf nicht mehr überschreiben. */
+  private motorTempFromDEA6Ok = false;
   private directAuxPowerOk = false;
   private directCompStateOk = false;
   private loggedOptionalSkips = new Set<string>();
@@ -686,9 +688,11 @@ export class OBDEngine {
       case 'motorTemp':
         // OBDb BMW-i3 (PR #282): 61A DEA6 = I3_EM_T_1/T2 (Drive motor temp).
         // Ab 100013 für ALLE Plattformen – i3 (gen3_4) bekommt damit erstmals
-        // eine echte Motortemperatur; D114 (KOMBI-Statusbyte) nur als Fallback.
+        // eine echte Motortemperatur. D114 (KOMBI-Statusbyte byte/2−40) NUR noch
+        // als Fallback, solange DEA6 noch keinen Wert geliefert hat (Session 06.12:
+        // D114 = 0x01 → −39.5 °C und hat den steigenden DEA6-Wert überschrieben).
         addOptional('61A', '22 DE A6');
-        if (!gen5) {
+        if (!gen5 && !this.motorTempFromDEA6Ok) {
           addOptional(kaddr, '22 D1 14');
         }
         break;
@@ -1064,6 +1068,7 @@ export class OBDEngine {
     this.receiveBuffer = [];
     this.usesPromptDelimiter = null;
     this.interiorFrom678Ok = false;
+    this.motorTempFromDEA6Ok = false;
     this.resetHvacProbeState();
     this.cycleCounter = 0;
     this.phase = 'init';
@@ -1983,6 +1988,11 @@ export class OBDEngine {
         // KOMBI-Uhr (HH MM SS TT MM JJJJ), kein Temperatur-Did. Der alte
         // byte0/2-40-Decode lieferte -33.5 °C Unsinn.
         case '22 D1 14':
+          // Fallback nur, solange 61A DEA6 noch keinen Wert geliefert hat.
+          // Session 06.12: D114=0x01 → −39.5 °C („−30°-Spike“), DEA6 steigend 1.1→3.8 °C.
+          if (this.motorTempFromDEA6Ok) {
+            break;
+          }
           if (this.parseError === 0 && this.receiveData.length >= 1) {
             this.store.setSignal('motorTemp', {
               value: this.receiveData[0] / 2.0 - 40.0,
@@ -2143,6 +2153,7 @@ export class OBDEngine {
           const t2 = (toInt16(this.receiveData[2], this.receiveData[3]) * 39) / 2500.0;
           const pick = (t: number) => t > -40 && t < 250 && Math.abs(t) > 0.01;
           const tRear = pick(t1) ? t1 : pick(t2) ? t2 : t1;
+          this.motorTempFromDEA6Ok = true;
           this.store.setSignal('motorTemp', { value: tRear, status: 1 });
         }
       } else if (cmd === '22 DE 8C') {

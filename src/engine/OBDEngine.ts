@@ -38,8 +38,14 @@ function decodeAscii(bytes: number[]): string {
   return out;
 }
 
-/** Diagnose-Probe: max. DIDs pro Cycle (Rotation über PROBE_TILES). */
+/**
+ * Diagnose-Probe: max. DIDs pro Probe-Lane (Rotation über PROBE_TILES).
+ * PROBE_EVERY: alle N Hauptyklen eine Probe-Lane (früher 10 → zu langsam;
+ * Session BBEE deckte nur Batch 0/19 ab). Mit 12 Probes × 8 Slots:
+ * volle Deckung in ~2 Probe-Lanes ≈ 6 Hauptyklen ≈ 3–4 Min.
+ */
 const PROBE_BATCH = 8;
+const PROBE_EVERY = 3;
 
 /** Erzeugt die 5 ISO-TP Extended-Addressing-Befehle für eine 3-stellige BMW CAN-Adresse (z. B. "678" → EA "78"). */
 function ecuSwitchCommands(address: string): string[] {
@@ -652,7 +658,7 @@ export class OBDEngine {
     // damit die Haupt-Cycle (Dashboard-Daten) nicht durch die Probe-Requests
     // verlangsamt wird. PROBE_BATCH DIDs pro Probe-Lane, Rotation über alle.
     if (cardId.startsWith('probe_')) {
-      if (this.cycleCounter % 10 !== 0) {
+      if (this.cycleCounter % PROBE_EVERY !== 0) {
         return;
       }
       const idx = PROBE_TILES.findIndex((p) => p.id === cardId);
@@ -2015,13 +2021,23 @@ export class OBDEngine {
           break;
         }
         case '22 D1 16': {
+          // Achtung: D116@660 ist KOMBI-Rohblock (PROJECT_LOCK: Inhalt ungewiss).
+          // Wenn IHKA (678) bereits als Klima-Quelle erkannt ist, darf D116
+          // evapTemp NICHT setzen/überschreiben (sonst Fake-Wert wie 20.9 obwohl
+          // D8D7 tot ist). Nur noch als ESP32-Fallback, solange kein IHKA da.
+          const ihkaDominant =
+            hvac.mode === 'bmw_ihka' ||
+            (hvac.mode === 'auto' && this.detectedHvacSource === 'bmw_ihka');
           const val =
-            this.parseError === 0
+            this.parseError === 0 && !ihkaDominant
               ? decodeEvapByFormula(this.receiveData, 'temp_div2_m40')
               : null;
           if (val !== null) {
             this.markDetectedHvac('esp32');
             this.store.setSignal('evapTemp', { value: val, status: 1 });
+          } else if (ihkaDominant) {
+            // IHKA dominiert: evap bleibt unavailable, bis D8D7 liefert.
+            this.store.setSignal('evapTemp', OBDSignalUnavailable);
           } else if (hvac.mode === 'esp32' || this.detectedHvacSource === 'esp32') {
             this.store.setSignal('evapTemp', OBDSignalUnavailable);
           }

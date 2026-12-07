@@ -102,27 +102,20 @@ export interface ProbeTile {
 }
 
 export const PROBE_TILES: ProbeTile[] = [
-  // ── PROBE-SET AC-FOKUS (Stand 06.12.2026, Build 100019) ────────────────
+  // ── PROBE-SET AC-FOKUS (Stand 07.12.2026, Build 100020) ────────────────
   // PRIMÄRZIEL: Kältemittel-Hochdruck [bar] + alle findbaren Klima-Temperaturen.
-  // Signalweg (I01 Training + E90-TIS analog): Drucksensor → BDC 640 → K-CAN →
-  // IHKA 678. Druck-DID auf 640 noch unbekannt → gezielt Nachbarn von D906.
-  // Evap: 678 D8D7–D8DC tot (NRC 31); Nachbarn von D85C (Kabine) noch offen.
-  // DE85–87@615 = OBC/Bordlader (OBDb) — KEIN Klima, raus aus dem AC-Set.
-  // Tot / NRC 31 (bleiben raus): 678 D8D7–D8DC, 640 D905/D907/D908–D911/D920,
-  // 660 D115/D117/D119, 607 E5xx, 61A DEAA/DEA8.
+  // Session BBEE (100019): 640 D900/901/902/904/912/913/914 = NRC 49 → raus.
+  // 640 D903 = OK (raw=1) → BEHALTEN (neuen Nachbarn von D906 beobachten).
+  // 678 D8D7/D8D9 tot; DE85–87@615 = OBC (kein Klima).
+  // Noch offen (Batch-Reihenfolge = Priorität): D906, D85B/D85D/D85E (Evap-
+  // Kandidaten neben D85C), D8C6/C7/DB, D92B/D932, D96B, DEAE.
+  // Rotation: alle 3 Zyklen × 8 Slots (siehe OBDEngine PROBE_EVERY).
 
-  // ── ① BDC 640 — Drucksensor-Host: Nachbarn von D906 (einzige AC-OK-Did) ─
-  { id: 'probe_640_D900', label: 'BDC 640 D900', request: '22 D9 00', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D901', label: 'BDC 640 D901', request: '22 D9 01', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D902', label: 'BDC 640 D902', request: '22 D9 02', address: '640', unit: 'raw', digits: 0 },
+  // ── ① BDC 640 — Druck-Sensor-Host: lebend neben D906 ──────────────────
   { id: 'probe_640_D903', label: 'BDC 640 D903', request: '22 D9 03', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D904', label: 'BDC 640 D904', request: '22 D9 04', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D912', label: 'BDC 640 D912', request: '22 D9 12', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D913', label: 'BDC 640 D913', request: '22 D9 13', address: '640', unit: 'raw', digits: 0 },
-  { id: 'probe_640_D914', label: 'BDC 640 D914', request: '22 D9 14', address: '640', unit: 'raw', digits: 0 },
   { id: 'probe_640_D906', label: 'BDC 640 D906', request: '22 D9 06', address: '640', unit: 'raw', digits: 0 },
 
-  // ── ② IHKA 678 — Klima-Temp-Nachbarn von D85C (Kabine) + Kompressor-Set ─
+  // ── ② IHKA 678 — Evap-/Klima-Nachbarn von D85C (Kabine) ───────────────
   { id: 'probe_678_D85B', label: 'Klima 678 D85B', request: '22 D8 5B', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D85D', label: 'Klima 678 D85D', request: '22 D8 5D', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D85E', label: 'Klima 678 D85E', request: '22 D8 5E', address: '678', unit: 'raw', digits: 0 },
@@ -133,7 +126,7 @@ export const PROBE_TILES: ProbeTile[] = [
   { id: 'probe_678_D932', label: 'Klima 678 D932', request: '22 D9 32', address: '678', unit: 'raw', digits: 0 },
   { id: 'probe_678_D96B', label: 'Klima 678 D96B', request: '22 D9 6B', address: '678', unit: 'raw', digits: 0 },
 
-  // ── ③ Optional EME 61A — DEAE (undokumentiert, bewegt sich) als Beobachter ─
+  // ── ③ Optional EME 61A — DEAE (bewegt sich, Beobachter) ─────────────────
   { id: 'probe_61A_DEAE', label: 'EME 61A DEAE', request: '22 DE AE', address: '61A', unit: 'raw', digits: 0 },
 ];
 

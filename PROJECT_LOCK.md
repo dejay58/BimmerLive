@@ -230,3 +230,33 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
 
 ---
 *Letztes Update: 2026-12-02 — fokussierte Probe-Strategie + Lock-Datei erstellt.*
+
+---
+
+## Nachtrag 2026-12-07 ~19:00 — 12V-Bordnetz (`volt12`) + CI-Fix
+
+### Feature 12V
+- **Quelle:** OBDb `I3_OBC_KL30_V` = ECU **`615` / `22 DE 86`**, **Byte 6 ÷10** (bix 48, len 8, max 25.5 V).
+- **Evidenz:** sess_new15 DE86-Payload `… 0F B9 92 8D` → Byte6 `0x92` = **14.6 V** (DC/DC aktiv, plausibel).
+- **Code (`dc09f1e`):**
+  - `Signals.ts` → Signal `volt12` (V, 1 NK, tab battery)
+  - `DashboardLayout.ts` → Kachel **„12V-Bordnetz"**, Kategorie **`unknown`** (gelb) — erst final nach User-Bestätigung
+  - `OBDEngine.ts` → `case 'volt12'` pollt `615/22 DE 86`; DE86-Handler setzt `volt12` nur bei 9–16 V, sonst unavailable
+- **Platzierung:** Tab Batterie, neben HV-„Spannung".
+- **Poll:** nur wenn Kachel sichtbar (Cross-Tab-Cycle), optional mit Fail-Gate (DE86 bereits in `isOptionalRequest`).
+
+### Build-Status (nicht 100023-Formel!)
+- **Agent2 TestFlight (`xcode-27`)**: Runs 23–26 → **„job was not acquired by Runner"** (Label derzeit nicht belegbar) — kein Build über 100000+run_number.
+- **Fallback `build.yml` (macos-26-intel) Run 74** auf `dc09f1e`:
+  - ARCHIVE_OK + EXPORT_OK
+  - **altool Versuch 1: `UPLOAD SUCCEEDED`** (Delivery UUID `787b8d9a-9e8e-403b-b4a2-9270042c88f9`), **Build-Number `202612071830`** (Date-Schema, NICHT 100023)
+  - Workflow-Exit 1 nur durch **False-Positive-Retry**: `grep -qiE "error"` matchte „no errors" → Fake-Retry → Redundant Binary Upload
+  - **TestFlight hat den Build mit `volt12` (head `dc09f1e`).**
+- **CI-Fix (`48ebc36`):** build.yml zählt nur noch `UPLOAD SUCCEEDED` (bzw. Redundant auf Retry) als Erfolg.
+- **Nächster Agent2-Build** (wenn `xcode-27` wieder läuft) würde **≥ 100027** werden (Run-Counter weiter) — oder build.yml mit neuem Zeitstempel.
+
+### Nächste Schritte
+1. TestFlight-Build **`202612071830`** installieren.
+2. Batterie-Tab → **12V-Bordnetz**: READY ~13.5–14.5 V, Ruhe ~12.0–12.8 V erwarten.
+3. Wenn plausibel → Kategorie `volt12` auf **final** hochstufen.
+4. Parallel weiter: MAX A/C bis D8C5≠0 (Druck/Ziel AC).

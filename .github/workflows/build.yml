@@ -327,10 +327,16 @@ jobs:
           COMMON=(--type ios --apple-id "6839994654" --bundle-id "at.dronepix.electrified" --bundle-short-version-string "1.0.0" --bundle-version "$BUILD_NUMBER" --apiKey "${{ secrets.ASC_KEY_ID }}" --apiIssuer "${{ secrets.ASC_ISSUER_ID }}")
           echo "--- upload attempt 1: --upload-package (modern) ---"
           xcrun altool --upload-package "$IPA" "${COMMON[@]}" 2>&1 | tee /tmp/altool.log || true
-          if grep -qiE "error" /tmp/altool.log; then
-            echo "--- errors seen; retry with legacy altool path ---"
+          # WICHTIG (07.12.): "UPLOAD SUCCEEDED with no errors" enthält "error" —
+          # greps auf /error/ matchen den Erfolg und triggern einen Fake-Retry,
+          # der dann Redundant Binary Upload liefert. Nur UPLOAD SUCCEEDED zählt.
+          if ! grep -q "UPLOAD SUCCEEDED" /tmp/altool.log; then
+            echo "--- no UPLOAD SUCCEEDED; retry with legacy altool path ---"
             xcrun altool --upload-package "$IPA" --use-old-altool "${COMMON[@]}" 2>&1 | tee /tmp/altool2.log || true
-            grep -qiE "error" /tmp/altool2.log && { echo "::error::both upload attempts failed"; exit 1; }
+            if ! grep -q "UPLOAD SUCCEEDED" /tmp/altool2.log && ! grep -q "Redundant Binary Upload" /tmp/altool2.log; then
+              echo "::error::both upload attempts failed"
+              exit 1
+            fi
           fi
           echo "altool finished: build $BUILD_NUMBER uploaded (build 24 exists, so this must be NEW). TestFlight processing takes 5-30 min."
 

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type DashboardTab = 'car' | 'battery' | 'charger';
 export type CardSize = 'small' | 'large';
@@ -521,8 +522,14 @@ interface PersistedDataV1 {
 
 const STORAGE_FILE_NAME = 'dashboard-config-v1.json';
 const WEB_STORAGE_KEY = 'electrified_dashboard_config_v1';
+/**
+ * Primärer Schlüssel in AsyncStorage (überlebt App-Updates zuverlässig,
+ * gleicher Store wie Bluetooth-Adapter-Präferenzen). Die JSON-Datei unter
+ * documentDirectory bleibt als Zweit-Speicher/Migration von älteren Builds.
+ */
+const ASYNC_STORAGE_KEY = 'bimmerlive.dashboard-config.v1';
 
-async function readPersistedJson(): Promise<string | null> {
+async function readFilePersisted(): Promise<string | null> {
   try {
     if (Platform.OS === 'web') {
       if (typeof localStorage !== 'undefined') {
@@ -541,7 +548,7 @@ async function readPersistedJson(): Promise<string | null> {
   }
 }
 
-async function writePersistedJson(raw: string): Promise<void> {
+async function writeFilePersisted(raw: string): Promise<void> {
   try {
     if (Platform.OS === 'web') {
       if (typeof localStorage !== 'undefined') {
@@ -554,8 +561,44 @@ async function writePersistedJson(raw: string): Promise<void> {
     const path = fs.documentDirectory + STORAGE_FILE_NAME;
     await fs.writeAsStringAsync(path, raw);
   } catch {
-    // Schreibfehler ignorieren – In-Memory-Zustand bleibt aktiv
+    // Datei-Fehler tolerieren – AsyncStorage ist Primärquelle
   }
+}
+
+/**
+ * Liest Dashboard-Config: zuerst AsyncStorage, dann alte Datei.
+ * Findet nur die Datei (z. B. frisches Update, noch nie nach AsyncStorage
+ * gemigriert), wird sie nach AsyncStorage migriert, damit der nächste
+ * Start nicht wieder Defaults lädt.
+ */
+async function readPersistedJson(): Promise<string | null> {
+  try {
+    const fromAsync = await AsyncStorage.getItem(ASYNC_STORAGE_KEY);
+    if (fromAsync) return fromAsync;
+  } catch {
+    // AsyncStorage-Fehler → weiter auf Datei prüfen
+  }
+
+  const fromFile = await readFilePersisted();
+  if (fromFile) {
+    try {
+      await AsyncStorage.setItem(ASYNC_STORAGE_KEY, fromFile);
+    } catch {
+      // Migration fehlgeschlagen – Datei-Inhalt trotzdem verwenden
+    }
+    return fromFile;
+  }
+  return null;
+}
+
+/** Schreibt in AsyncStorage (primär) und parallel in die alte Datei (Backup). */
+async function writePersistedJson(raw: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(ASYNC_STORAGE_KEY, raw);
+  } catch {
+    // In-Memory bleibt aktiv; nächster Speicherversuch erneut
+  }
+  await writeFilePersisted(raw);
 }
 
 function sanitizeAddress(addr: string, fallback: string): string {
@@ -702,6 +745,9 @@ class DashboardConfigStore {
     this.listeners.forEach((l) => l());
   }
 
+  /** true, solange loadFromDisk noch läuft – verhindert, dass Defaults die gespeicherte Anordnung überschreiben. */
+  private pendingPersistAfterLoad = false;
+
   private update(partial: Partial<DashboardSnapshot>, persist = true): void {
     this.snapshot = {
       ...this.snapshot,
@@ -709,29 +755,42 @@ class DashboardConfigStore {
     };
     this.emit();
     if (persist) {
+      if (!this.snapshot.loaded) {
+        // Laden läuft noch: Persistenz aufschieben, statt Defaults zu schreiben.
+        this.pendingPersistAfterLoad = true;
+        return;
+      }
       this.schedulePersist();
     }
   }
 
   private async loadFromDisk(): Promise<void> {
+    let restored = false;
     const raw = await readPersistedJson();
-    if (!raw) {
-      this.update({ loaded: true }, false);
-      return;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Partial<PersistedDataV1>;
+        this.update(
+          {
+            placements: normalizePlacements(parsed.placements),
+            hvacConfig: normalizeHvacConfig(parsed.hvacConfig),
+            vehicleProfile: normalizeVehicleProfile(parsed.vehicleProfile),
+            loaded: true,
+          },
+          false
+        );
+        restored = true;
+      } catch {
+        restored = false;
+      }
     }
-    try {
-      const parsed = JSON.parse(raw) as Partial<PersistedDataV1>;
-      this.update(
-        {
-          placements: normalizePlacements(parsed.placements),
-          hvacConfig: normalizeHvacConfig(parsed.hvacConfig),
-          vehicleProfile: normalizeVehicleProfile(parsed.vehicleProfile),
-          loaded: true,
-        },
-        false
-      );
-    } catch {
+    if (!restored) {
       this.update({ loaded: true }, false);
+    }
+    // Änderungen, die während des Ladens kamen, jetzt speichern.
+    if (this.pendingPersistAfterLoad) {
+      this.pendingPersistAfterLoad = false;
+      this.schedulePersist();
     }
   }
 

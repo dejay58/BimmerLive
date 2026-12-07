@@ -736,6 +736,10 @@ export class OBDEngine {
       case 'batteryVoltage':
         add('607', gen5 ? '22 E5 4D' : '22 DD 68');
         break;
+      case 'volt12':
+        // OBDb I3_OBC_KL30_V — OBC-12V-Versorgung (KL30) im DE86-Payload.
+        add('615', '22 DE 86');
+        break;
       case 'batteryCurrent':
         add('607', gen5 ? '22 E5 61' : '22 DD 69');
         break;
@@ -2260,6 +2264,19 @@ export class OBDEngine {
             };
           } else {
             this.charVolt1 = OBDSignalUnavailable;
+          }
+          // OBDb I3_OBC_KL30_V: Byte 6 ÷10 → 12V-Bordnetz (KL30 am OBC).
+          // Roh sess_new15: 0x92 → 14.6 V. Plausibilität 9–16 V.
+          if (this.parseError === 0 && this.receiveData.length >= 7) {
+            const v12 = this.receiveData[6] / 10.0;
+            this.store.setSignal(
+              'volt12',
+              v12 >= 9 && v12 <= 16
+                ? { value: v12, status: 1 }
+                : OBDSignalUnavailable
+            );
+          } else {
+            this.store.setSignal('volt12', OBDSignalUnavailable);
           }
           if (this.isGen5() && this.parseError === 0 && this.receiveData.length >= 12) {
             this.charVolt2 = {

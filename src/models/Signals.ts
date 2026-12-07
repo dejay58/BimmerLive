@@ -264,6 +264,17 @@ export const SignalRegistry: SignalDef[] = [
     decode: (d) => (d.length >= 2 ? ((d[0] << 8) | d[1]) / 100.0 : null),
   },
   {
+    // OBDb I3_OBC_KL30_V (615 DE86, bix 48, len 8, div 10): OBC misst KL30/12V.
+    // Roh sess_new15: Byte6=0x92 → 14.6 V (DC/DC aktiv). Plausibel 9–16 V.
+    id: 'volt12',
+    request: '22 DE 86',
+    address: '615',
+    unit: 'V',
+    digits: 1,
+    tab: 'battery',
+    decode: (d) => (d.length >= 7 ? d[6] / 10.0 : null),
+  },
+  {
     id: 'batteryCurrent',
     request: '22 DD 69',
     address: '607',

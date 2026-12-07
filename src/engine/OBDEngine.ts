@@ -663,10 +663,17 @@ export class OBDEngine {
       }
       const idx = PROBE_TILES.findIndex((p) => p.id === cardId);
       if (idx >= 0) {
+        // WICHTIG: Probe-Runde zählen, nicht cycleCounter direkt —
+        // bei PROBE_EVERY=3 ist cycleCounter*PROBE_BATCH % n immer 0
+        // (0,3,6,… × 8 % 12), sonst läuft NUR der erste Batch (Session 23A0).
+        const probeRound = Math.floor(this.cycleCounter / PROBE_EVERY);
         const batchStart =
-          (this.cycleCounter * PROBE_BATCH) % PROBE_TILES.length;
+          (probeRound * PROBE_BATCH) % PROBE_TILES.length;
+        // Wrap: Batch darf über das Ende hinauslaufen (z. B. Start 8 bei n=12)
         const inBatch =
-          idx >= batchStart && idx < batchStart + PROBE_BATCH;
+          batchStart + PROBE_BATCH >= PROBE_TILES.length
+            ? idx >= batchStart || idx < (batchStart + PROBE_BATCH) % PROBE_TILES.length
+            : idx >= batchStart && idx < batchStart + PROBE_BATCH;
         if (inBatch) {
           const probe = PROBE_TILES[idx];
           add(probe.address, probe.request);
@@ -2021,24 +2028,32 @@ export class OBDEngine {
           break;
         }
         case '22 D1 16': {
-          // Achtung: D116@660 ist KOMBI-Rohblock (PROJECT_LOCK: Inhalt ungewiss).
-          // Wenn IHKA (678) bereits als Klima-Quelle erkannt ist, darf D116
-          // evapTemp NICHT setzen/überschreiben (sonst Fake-Wert wie 20.9 obwohl
-          // D8D7 tot ist). Nur noch als ESP32-Fallback, solange kein IHKA da.
-          const ihkaDominant =
-            hvac.mode === 'bmw_ihka' ||
-            (hvac.mode === 'auto' && this.detectedHvacSource === 'bmw_ihka');
+          // D116@660 = KOMBI-Rohblock (PROJECT_LOCK: Inhalt ungewiss).
+          // Auf i3 (mode auto / bmw_ihka) darf D116 evapTemp NIEMALS setzen:
+          // Session 23A0: D116 kam IMMER vor der ersten 678-Antwort und schrieb
+          // Fake-Werte (16.2/20.9), obwohl D8D7 tot ist. Nur expliziter
+          // esp32-Modus nutzt D116 weiter als Verdampfer-Temperatur.
+          if (hvac.mode !== 'esp32') {
+            if (
+              hvac.mode === 'bmw_ihka' ||
+              this.detectedHvacSource === 'bmw_ihka' ||
+              hvac.mode === 'auto'
+            ) {
+              // i3-Pfad: evap bleibt unavailable, bis D8D7 (oder custom) liefert.
+              if (this.parseError === 0 || this.detectedHvacSource === 'bmw_ihka') {
+                this.store.setSignal('evapTemp', OBDSignalUnavailable);
+              }
+            }
+            break;
+          }
           const val =
-            this.parseError === 0 && !ihkaDominant
+            this.parseError === 0
               ? decodeEvapByFormula(this.receiveData, 'temp_div2_m40')
               : null;
           if (val !== null) {
             this.markDetectedHvac('esp32');
             this.store.setSignal('evapTemp', { value: val, status: 1 });
-          } else if (ihkaDominant) {
-            // IHKA dominiert: evap bleibt unavailable, bis D8D7 liefert.
-            this.store.setSignal('evapTemp', OBDSignalUnavailable);
-          } else if (hvac.mode === 'esp32' || this.detectedHvacSource === 'esp32') {
+          } else if (this.detectedHvacSource === 'esp32') {
             this.store.setSignal('evapTemp', OBDSignalUnavailable);
           }
           break;

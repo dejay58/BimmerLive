@@ -1,0 +1,53 @@
+name: MaJu — einmalige Signaturübertragung
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: maju-one-time-signing-transfer
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.ref == 'refs/heads/master' && github.actor == 'dejay58'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Bestehende Signatur prüfen und ausschließlich an MaJu-Secrets übertragen
+        env:
+          GH_TOKEN: ${{ secrets.MAJU_ONE_TIME_TRANSFER_TOKEN }}
+          SOURCE_CERT_BASE64: ${{ secrets.AGENT2_IOS_CERT_BASE64 }}
+          SOURCE_P12_PASSWORD: ${{ secrets.AGENT2_IOS_CERT_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import os,base64,tempfile,subprocess,hashlib
+          from pathlib import Path
+          encoded=os.environ.get('SOURCE_CERT_BASE64','')
+          if not encoded.strip():raise SystemExit('Quell-P12-Secret fehlt. Keine Übertragung.')
+          try:data=base64.b64decode(''.join(encoded.split()),validate=True)
+          except Exception:raise SystemExit('Quell-P12 hat kein gültiges Base64-Format.')
+          def openssl(args,stdin=None):
+              r=subprocess.run(['openssl',*args],input=stdin,capture_output=True)
+              if r.returncode:raise RuntimeError('P12-/Zertifikatsprüfung fehlgeschlagen; keine Schlüsselwerte protokolliert.')
+              return r.stdout
+          with tempfile.TemporaryDirectory(prefix='maju-one-time-') as temp:
+              p=Path(temp)/'source.p12';p.write_bytes(data);p.chmod(0o600)
+              base=['pkcs12','-in',str(p),'-passin','env:SOURCE_P12_PASSWORD']
+              # Some older exported P12 files need OpenSSL 3's legacy provider.
+              try:certificate=openssl(base+['-clcerts','-nokeys'])
+              except RuntimeError:
+                  base+=['-legacy'];certificate=openssl(base+['-clcerts','-nokeys'])
+              key=openssl(base+['-nocerts','-nodes'])
+              certpub=openssl(['x509','-pubkey','-noout'],certificate)
+              pub1=openssl(['pkey','-pubin','-outform','DER'],certpub)
+              pub2=openssl(['pkey','-pubout','-outform','DER'],key)
+              if pub1!=pub2:raise SystemExit('Zertifikat und privater Schlüssel passen nicht zusammen; kein Transfer.')
+              openssl(['x509','-checkend','0','-noout'],certificate)
+              fingerprint=hashlib.sha256(openssl(['x509','-outform','DER'],certificate)).hexdigest()
+              for name,value in [('IOS_P12_BASE64',base64.b64encode(data)),('IOS_P12_PASSWORD',os.environ.get('SOURCE_P12_PASSWORD','').encode())]:
+                  r=subprocess.run(['gh','secret','set',name,'--repo','dejay58/KI-JuMa'],input=value,capture_output=True)
+                  if r.returncode:raise SystemExit('Ziel-Secret konnte nicht gesetzt werden: '+name+'; keine Geheimnisse protokolliert.')
+              print('P12, Passwort und Schlüsselzuordnung geprüft. Beide Ziel-Secrets verschlüsselt gespeichert.')
+              print('CERT_SHA256='+fingerprint)
+          PYCODE

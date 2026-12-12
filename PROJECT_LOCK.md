@@ -260,3 +260,8 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
 2. Batterie-Tab → **12V-Bordnetz**: READY ~13.5–14.5 V, Ruhe ~12.0–12.8 V erwarten.
 3. Wenn plausibel → Kategorie `volt12` auf **final** hochstufen.
 4. Parallel weiter: MAX A/C bis D8C5≠0 (Druck/Ziel AC).
+
+## PAT-Ablauf-Warnung (12.12.2026)
+- GitHub-PAT (fine-grained, `dejay58/BimmerLive`) in `/home/user/.github_pat`, chmod 600.
+- **Läuft am 2027-03-12 ab (90 Tage).** User **ab 2027-03-09 (2–3 Tage vorher) warnen**,
+  neues Token in derselben Datei ablegen, danach gegen `api.github.com/user` prüfen.

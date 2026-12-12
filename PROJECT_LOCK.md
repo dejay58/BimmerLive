@@ -265,3 +265,9 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
 - GitHub-PAT (fine-grained, `dejay58/BimmerLive`) in `/home/user/.github_pat`, chmod 600.
 - **Läuft am 2027-03-12 ab (90 Tage).** User **ab 2027-03-09 (2–3 Tage vorher) warnen**,
   neues Token in derselben Datei ablegen, danach gegen `api.github.com/user` prüfen.
+
+## Runner-Regel (User, 12.12.2026)
+- **Immer `macos-26-intel` nutzen.** Wenn ein ARM-Runner (`macos-26` o. ä.) eingesetzt
+  wird und Probleme macht (Wedge, Xcode/Expo-Inkompatibilität) → **sofort auf
+  `macos-26-intel` wechseln**. `xcode-27` (Agent2) bleibt tot: nicht dispatchen,
+  stattdessen `build.yml` (intel) als Fallback.

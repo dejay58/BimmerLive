@@ -1121,7 +1121,7 @@ export function SignalChartModal({
                   )}
                 </View>
 
-                {/* X-Achse Zeitstempel */}
+                {/* X-Achse Zeitstempel — adaptiv unterteilt (≤45 min: 5 Teilstriche) */}
                 <View
                   style={[
                     styles.xAxisRow,
@@ -1131,15 +1131,17 @@ export function SignalChartModal({
                     },
                   ]}
                 >
-                  <Text style={styles.xTickLabel}>
-                    {formatClockTime(winStartMs, false, showDateOnAxis)}
-                  </Text>
-                  <Text style={styles.xTickLabel}>
-                    {formatClockTime(winStartMs + winSpanMs / 2, false, false)}
-                  </Text>
-                  <Text style={styles.xTickLabel}>
-                    {formatClockTime(winEndMs, false, false)}
-                  </Text>
+                  {(winSpanMs <= 45 * 60_000 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1]).map(
+                    (frac, i) => (
+                      <Text key={`xt_${i}`} style={styles.xTickLabel}>
+                        {formatClockTime(
+                          winStartMs + winSpanMs * frac,
+                          false,
+                          showDateOnAxis && i === 0
+                        )}
+                      </Text>
+                    )
+                  )}
                 </View>
               </>
             )}

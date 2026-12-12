@@ -6,8 +6,12 @@ const WEB_HISTORY_KEY = 'bimmerlive_signal_history_v1';
 
 const SAMPLE_INTERVAL_MS = 2_000;
 const PERSIST_INTERVAL_MS = 20_000;
-/** Kurze Verbindungsunterbrechungen (< 3 Min, z. B. Zündungswechsel) führen dieselbe Fahrt fort. */
-const SESSION_RESUME_GRACE_MS = 3 * 60 * 1000;
+/**
+ * Verbindungsunterbrechungen ≤ 30 Min (Zündungswechsel, App-Sleep/Screen aus,
+ * kurze BLE-Drops) führen dieselbe Fahrt fort — sonst wird eine Fahrt in
+ * Fragmente zerlegt und das Diagramm zeigt nur ein Endstück.
+ */
+const SESSION_RESUME_GRACE_MS = 30 * 60 * 1000;
 const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
 const RETENTION_WINDOW_MS = 13 * 60 * 60 * 1000; // 13h Puffer für volle 12h-Abdeckung
 const FINE_RESOLUTION_WINDOW_MS = 60 * 60 * 1000; // Jüngste 60 Min in 2s-Feinauflösung
@@ -608,6 +612,37 @@ export class SignalHistoryStore {
     return '10m';
   }
 
+  /**
+   * Dehnt den Session-Start rückwärts aus, solange die Datenkette des Signals
+   * lückenlos (Lücke ≤ SESSION_RESUME_GRACE) bis zum Anfang reicht. So werden
+   * Fragmente einer Fahrt (App-Neustart, BLE-Drop > 3 Min unter alter Regel)
+   * zu einem vollständigen Fahrt-Fenster zusammengeführt.
+   */
+  private extendSessionStartBackwards(
+    tuples: StoredTuple[],
+    startSec: number
+  ): number {
+    const mergeSec = Math.floor(SESSION_RESUME_GRACE_MS / 1000);
+    // Erster Index mit sec >= startSec (binäre Suche)
+    let lo = 0;
+    let hi = tuples.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (tuples[mid][0] < startSec) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo >= tuples.length) return startSec;
+    let j = lo;
+    let newStartSec = startSec;
+    while (j > 0) {
+      const gapSec = tuples[j][0] - tuples[j - 1][0];
+      if (gapSec > mergeSec) break;
+      j--;
+      newStartSec = tuples[j][0];
+    }
+    return newStartSec;
+  }
+
   query(
     signalId: string,
     rangeKey: HistoryRangeKey,
@@ -675,9 +710,23 @@ export class SignalHistoryStore {
       gapThresholdMs = 5 * 60 * 1000;
     }
 
-    const startSec = Math.floor(startMs / 1000);
+    let startSec = Math.floor(startMs / 1000);
     const endSec = Math.ceil(endMs / 1000);
     const tuples = this.series[signalId] ?? [];
+
+    // Fahrt-Fenster rückwärts über Datenlücken ≤ SESSION_RESUME_GRACE ausdehnen:
+    // holt auch alte Fragmente (App-Restart, frühere 3-Min-Regel) wieder zur
+    // kompletten Fahrt zusammen.
+    if (
+      (rangeKey === 'current_session' || rangeKey === 'last_session') &&
+      tuples.length > 0
+    ) {
+      const extSec = this.extendSessionStartBackwards(tuples, startSec);
+      if (extSec < startSec) {
+        startSec = extSec;
+        startMs = extSec * 1000;
+      }
+    }
 
     const rawPoints: HistoryPoint[] = [];
     for (let i = 0; i < tuples.length; i++) {

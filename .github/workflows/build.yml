@@ -203,6 +203,14 @@ jobs:
             -k ~/Certificates/cert.keychain \
             -T /usr/bin/codesign
           security default-keychain -s ~/Certificates/cert.keychain
+          # Keychain muss die ganze Job-Laufzeit entsperrt bleiben, codesign darf
+          # KEINEN UI-Prompt bekommen: eine (auto-)gesperrte Keychain lässt codesign
+          # endlos auf unsichtbaren Unlock-Dialog warten → exportArchive hängt ohne
+          # Log-Ausgabe (Run 77/78: Export-Wedge 12+ Min nach Import; Run 74: OK nach ~7 Min).
+          security unlock-keychain -p "" ~/Certificates/cert.keychain || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" ~/Certificates/cert.keychain \
+            || echo "::warning::set-key-partition-list failed (continuing)"
+          security set-keychain-settings -lut 21600 ~/Certificates/cert.keychain
           security list-keychains
 
       - name: Bump build number (unique per run - ASC build 24 already exists)
@@ -315,6 +323,10 @@ jobs:
           EXOK=0
           for i in 1 2 3; do
             echo "=== export attempt $i ==="
+            # keychain re-unlock + fresh syspolicyd before every attempt: a locked
+            # keychain or wedged assessment daemon makes codesign hang silently.
+            security unlock-keychain -p "" ~/Certificates/cert.keychain || true
+            sudo pkill -x syspolicyd 2>/dev/null || true
             : > "$EXLOG"
             START=$(date +%s)
             xcodebuild -exportArchive \
@@ -330,7 +342,10 @@ jobs:
               AGE=$(( NOW - MT ))
               ELAPSED=$(( NOW -START ))
               if [ "$AGE" -gt 240 ]; then
-                echo "--- export: no output for ${AGE}s -> wedge, killing (attempt $i) ---"
+                echo "--- export: no output for ${AGE}s -> wedge, dumping hung tree then killing (attempt $i) ---"
+                ps -axo pid,ppid,etime,command | awk -v p="$PID" '$1==p || $2==p' | head -10
+                sample "$PID" 3 -file /tmp/export-sample.txt >/dev/null 2>&1 || true
+                head -45 /tmp/export-sample.txt 2>/dev/null || true
                 kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
                 pkill -9 xcodebuild 2>/dev/null
                 WEDGE=1; break

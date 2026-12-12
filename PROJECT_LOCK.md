@@ -271,3 +271,9 @@ Tester fuhr mit Debug-Schalter ON. App war **Build 22** (176-Probe-Broad-Scan).
   wird und Probleme macht (Wedge, Xcode/Expo-Inkompatibilität) → **sofort auf
   `macos-26-intel` wechseln**. `xcode-27` (Agent2) bleibt tot: nicht dispatchen,
   stattdessen `build.yml` (intel) als Fallback.
+
+## 12.12.2026 — Export-Wedge behoben (Keychain-Lock)
+- Symptom: `xcodebuild -exportArchive` hing endlos ohne Log (Run 77: 62 Min, Run 78: 3/3 Watchdog-Kills; Orphan-`codesign` im Job-Cleanup).
+- Ursache: eigene Keychain (`create-keychain -p ""`) sperrte sich zwischen Import und Export (12+ Min Abstand) → `codesign` wartete auf unsichtbaren Unlock-Dialog. Run 74 (Export nach ~7 Min) ging durch.
+- Fix in build.yml (`2cb253b`): `set-key-partition-list apple-tool:,apple:,codesign:` + `set-keychain-settings -lut 21600` + Unlock im Import-Step; vor jedem Export-Versuch Re-Unlock + `pkill syspolicyd`; bei Wedge Dump von Prozessbaum + `sample`.
+- Beweis: **Run 80 grün** — EXPORT_OK Versuch 1 in 15 s, UPLOAD SUCCEEDED, Build **202612121954**.

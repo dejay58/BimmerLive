@@ -307,10 +307,52 @@ jobs:
           done
           set -e
           if [ "$OK" -ne 1 ]; then echo "::error::archive did not complete after 3 attempts"; exit 1; fi
-          xcodebuild -exportArchive \
-            -archivePath build/BimmerLive.xcarchive \
-            -exportOptionsPlist ../ExportOptions.plist \
-            -exportPath build/ipa
+          # exportArchive hängt intermittend (Run 73: 1h15-Timeout, Run 77:
+          # 62 Min Stille bis Abbruch) — gleicher Activity-Watchdog wie beim
+          # Archive: 240s ohne Output = Wedge, harter Cap 600s, max. 3 Versuche.
+          set +e
+          EXLOG=/tmp/xexport.log
+          EXOK=0
+          for i in 1 2 3; do
+            echo "=== export attempt $i ==="
+            : > "$EXLOG"
+            START=$(date +%s)
+            xcodebuild -exportArchive \
+              -archivePath build/BimmerLive.xcarchive \
+              -exportOptionsPlist ../ExportOptions.plist \
+              -exportPath build/ipa > "$EXLOG" 2>&1 &
+            PID=$!
+            WEDGE=0
+            while kill -0 "$PID" 2>/dev/null; do
+              sleep 15
+              NOW=$(date +%s)
+              MT=$(stat -f %m "$EXLOG" 2>/dev/null || echo "$NOW")
+              AGE=$(( NOW - MT ))
+              ELAPSED=$(( NOW -START ))
+              if [ "$AGE" -gt 240 ]; then
+                echo "--- export: no output for ${AGE}s -> wedge, killing (attempt $i) ---"
+                kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
+                pkill -9 xcodebuild 2>/dev/null
+                WEDGE=1; break
+              fi
+              if [ "$ELAPSED" -gt 600 ]; then
+                echo "--- export: hard cap ${ELAPSED}s, stopping attempt $i ---"
+                kill -9 "$PID" 2>/dev/null; pkill -9 -P "$PID" 2>/dev/null; sleep 3
+                pkill -9 xcodebuild 2>/dev/null
+                WEDGE=1; break
+              fi
+            done
+            wait "$PID"; RC=$?
+            echo "--- export attempt $i rc=$RC wedge=$WEDGE ---"
+            tail -n 20 "$EXLOG"
+            if [ "$RC" -eq 0 ] && [ -f build/ipa/BimmerLive.ipa ]; then
+              EXOK=1; echo "EXPORT_OK on attempt $i"; break
+            fi
+            pkill -9 xcodebuild 2>/dev/null; sleep 2
+            echo "export retrying..."
+          done
+          set -e
+          if [ "$EXOK" -ne 1 ]; then echo "::error::exportArchive did not complete after 3 attempts"; exit 1; fi
 
       - name: Upload to App Store Connect (TestFlight)
         working-directory: ios

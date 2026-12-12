@@ -319,10 +319,10 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     defaultSize: 'small',
   },
   {
-    // OBDb I3_OBC_KL30_V (615/22 DE 86 byte6÷10). Ein Live-Wert 14.6 V
-    // (sess_new15) — unknown bis User-Bestätigung (12–14.5 V READY / ~12.6 Ruhetakt).
+    // OBDb I3_OBC_KL30_V (615/22 DE 86 byte6÷10). Roh sess_new15: 14.6 V.
+    // User-Bestätigung am live Fahrzeug: Wert stimmt → final.
     id: 'volt12',
-    category: 'unknown',
+    category: 'final',
     label: '12V-Bordnetz',
     unit: 'V',
     digits: 1,

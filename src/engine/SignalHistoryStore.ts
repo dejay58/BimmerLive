@@ -79,6 +79,7 @@ const TRACKED_SIGNAL_IDS = [
   'auTemp',
   'interiorTemp',
   'motorTemp',
+  'motorTemp2',
   'acPressure',
   'evapTemp',
   'acCompressor',

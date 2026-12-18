@@ -232,6 +232,20 @@ export const CARD_CATALOG: CardCatalogItem[] = [
     defaultSize: 'small',
   },
   {
+    // 12.12.2026 Probe: Zweiter Maschinensensor 61A DEA6 Slot2 (OBDb
+    // I3_EM_T_2, "Drive motor temperature 2", ×39/2500 wie T1). Grund: T1
+    // stieg nachts beim Laden an (Wärmeeintrag über EME-Elektronik vermutet)
+    // → T1/T2-Vergleich trennt Sensorlage vs. Maschinen-/Loop-Erwärmung.
+    id: 'motorTemp2',
+    label: 'Motortemperatur 2',
+    unit: '°C',
+    digits: 1,
+    kind: 'signal',
+    category: 'unknown',
+    defaultTab: 'car',
+    defaultSize: 'small',
+  },
+  {
     // 05.12 Build 100013: pollt 61A DE8C (OBDb: Inverter/DC-DC/OBC/EME-Temps).
     // 06.12 Session 22:39: stabile 10–16 °C-Plausibilität bei ×39/2500, keine
     // Spikes → User-Bestätigung: Kategorie final.

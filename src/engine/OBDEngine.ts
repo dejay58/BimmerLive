@@ -705,6 +705,10 @@ export class OBDEngine {
         // einmal vor dem ersten DEA6 erzeugt den Spike. DEA6 allein ist stabil.
         addOptional('61A', '22 DE A6');
         break;
+      case 'motorTemp2':
+        // Gleiche DEA6-DID wie motorTemp (needed-Set dedupelt) – nur Slot2.
+        addOptional('61A', '22 DE A6');
+        break;
       case 'motorTempEME':
         // OBDb 61A DE8C: Inverter-Phasen/Gate/DC-DC/OBC/EME-Board-Temps.
         addOptional('61A', '22 DE 8C');
@@ -2189,6 +2193,10 @@ export class OBDEngine {
           const tRear = pick(t1) ? t1 : pick(t2) ? t2 : t1;
           this.motorTempFromDEA6Ok = true;
           this.store.setSignal('motorTemp', { value: tRear, status: 1 });
+          // Slot2 separat als Probe (I3_EM_T_2) – nur wenn echt plausibel.
+          if (pick(t2)) {
+            this.store.setSignal('motorTemp2', { value: t2, status: 1 });
+          }
         }
       } else if (cmd === '22 DE 8C') {
         // OBDb I3_INV_T_* / I3_DCDC_T_BOARD / I3_OBC_T_BOARD / I3_EME_T_MC0/MC2.

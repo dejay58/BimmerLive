@@ -139,6 +139,22 @@ export const SignalRegistry: SignalDef[] = [
     },
   },
   {
+    id: 'motorTemp2',
+    // 61A DEA6 Slot2 (OBDb I3_EM_T_2, "Drive motor temperature 2") – zweiter
+    // Maschinensensor, Probe (12.12.2026): T1 stieg nachts beim Laden an →
+    // T1/T2-Vergleich zeigt, ob es eine Sensorposition betrifft oder alles.
+    request: '22 DE A6',
+    address: '61A',
+    unit: '°C',
+    digits: 1,
+    tab: 'car',
+    decode: (d) => {
+      if (d.length < 4) return null;
+      const t = (toInt16(d[2], d[3]) * 39) / 2500.0;
+      return t > -40 && t < 250 && Math.abs(t) > 0.01 ? t : null;
+    },
+  },
+  {
     id: 'acPressure',
     request: '22 D8 D9', // BMW i3 IHKA (678) bzw. 22 D1 15 auf ESP32 (660)
     address: '678',
